@@ -33,7 +33,10 @@ crear_orden() { # servicio sucursal cliente -> imprime el número de orden
   printf '{"cliente":"%s","clienteNombre":"%s","servicio":"%s","total":11900,"sucursal":"%s"}' "$3" "$3@cleanfresh.com" "$1" "$2" > "$TMP/orden.json"
   curl -s -m 20 -X POST "$ORDERS/api/orders" -H 'Content-Type: application/json' --data-binary @"$TMP/orden.json" | grep -o 'ORD-[0-9]*' | head -1
 }
-despachar() { curl -s -m 20 -o /dev/null -w '%{http_code}' -X PUT "$ORDERS/api/orders/$1/estado" -H 'Content-Type: application/json' -d '{"estado":"DESPACHADO"}'; }
+despachar() { # Spec 048: el flujo es estricto (se acepta, se prepara y se despacha); devuelve el código de la última llamada
+  local c e; for e in ACEPTADO EN_PREPARACION DESPACHADO; do
+    c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X PUT "$ORDERS/api/orders/$1/estado" -H 'Content-Type: application/json' -d "{\"estado\":\"$e\"}")
+  done; echo "$c"; }
 clave_de() { # ruta numeroOrden campo -> valor del campo del registro de esa orden
   curl -s -m 20 "$NOTIF/api/$1" | grep -o "\"numeroOrden\":\"$2\"[^}]*" | grep -o "\"$3\":\"[^\"]*\"" | head -1 | cut -d'"' -f4
 }
@@ -60,11 +63,13 @@ esperar "[ -n \"\$(clave_de boletas $N1 claveOrigen)\" ]" 20 && ok "boleta BOL-$
 [ "$(clave_de boletas "$N1" claveOrigen)" = "invoice.gen" ] && ok "llegó por invoice.gen (cmd.direct)" || fallo "clave de la boleta: $(clave_de boletas "$N1" claveOrigen)"
 
 titulo "3) Orden exprés: variantes por cmd.topic"
-N2=$(crear_orden "Servicio expres" "Maipu" "cli-flujo-2")
+# Spec 048: aceptar descuenta un cupo del catálogo, así que el servicio y la sucursal deben existir ahí con su nombre exacto
+# (con tilde, escrita como escape JSON) y tener cupos: el exprés no se ofrece en Maipú.
+N2=$(crear_orden "Servicio expr\\u00e9s" "Providencia" "cli-flujo-2")
 [ -n "$N2" ] && ok "orden exprés creada: $N2" || fallo "no se creó la orden exprés"
 esperar "[ -n \"\$(clave_de tickets $N2 claveOrigen)\" ]" 20
 [ "$(clave_de tickets "$N2" claveOrigen)" = "kitchen.ticket.thermal" ] && ok "ticket llegó por kitchen.ticket.thermal (cmd.topic)" || fallo "clave del ticket exprés: $(clave_de tickets "$N2" claveOrigen)"
-esperar "curl -s '$NOTIF/api/notificaciones?sucursal=Maipu' | grep -q '$N2'" 20 && ok "aviso al Operador de Maipu (email.send.high por cmd.topic)" || fallo "no apareció el aviso exprés"
+esperar "curl -s '$NOTIF/api/notificaciones?sucursal=Providencia' | grep -q '$N2'" 20 && ok "aviso al Operador de Providencia (email.send.high por cmd.topic)" || fallo "no apareció el aviso exprés"
 despachar "$N2" >/dev/null
 esperar "[ -n \"\$(clave_de boletas $N2 claveOrigen)\" ]" 20
 [ "$(clave_de boletas "$N2" claveOrigen)" = "invoice.gen.pdf" ] && ok "boleta llegó por invoice.gen.pdf (cmd.topic)" || fallo "clave de la boleta exprés: $(clave_de boletas "$N2" claveOrigen)"

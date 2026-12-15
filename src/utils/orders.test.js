@@ -1,4 +1,4 @@
-import { compareNewestFirst, createdTime, formatOrderDate, orderNumber } from "./orders";
+import { canTransition, compareNewestFirst, createdTime, formatOrderDate, nextStatuses, orderNumber } from "./orders";
 
 // Órdenes del backend: las nuevas traen el instante de creación (UTC), las anteriores solo la fecha.
 const orden = (id, createdAtTime = null, createdAt = "2026-10-21") => ({ id, createdAtTime, createdAt });
@@ -81,5 +81,38 @@ describe("formatOrderDate", () => {
   test("sin fecha reconocible devuelve vacío", () => {
     expect(formatOrderDate({ id: "x" })).toBe("");
     expect(formatOrderDate(orden("x", null, "14:30"))).toBe("");
+  });
+});
+
+describe("flujo de estados (Spec 048)", () => {
+  test("desde CREADO solo se puede aceptar o cancelar, no despachar", () => {
+    expect(nextStatuses("CREADO")).toEqual(["CREADO", "ACEPTADO", "CANCELADO"]);
+    expect(canTransition("CREADO", "DESPACHADO")).toBe(false);
+    expect(canTransition("CREADO", "ENTREGADO")).toBe(false);
+  });
+
+  test("el flujo completo avanza de a un paso", () => {
+    expect(canTransition("CREADO", "ACEPTADO")).toBe(true);
+    expect(canTransition("ACEPTADO", "EN_PREPARACION")).toBe(true);
+    expect(canTransition("EN_PREPARACION", "DESPACHADO")).toBe(true);
+    expect(canTransition("DESPACHADO", "ENTREGADO")).toBe(true);
+  });
+
+  test("se puede cancelar hasta antes de despachar, pero no después", () => {
+    expect(canTransition("CREADO", "CANCELADO")).toBe(true);
+    expect(canTransition("ACEPTADO", "CANCELADO")).toBe(true);
+    expect(canTransition("EN_PREPARACION", "CANCELADO")).toBe(true);
+    expect(canTransition("DESPACHADO", "CANCELADO")).toBe(false);
+  });
+
+  test("no se puede retroceder ni salir de un estado final", () => {
+    expect(canTransition("ACEPTADO", "CREADO")).toBe(false);
+    expect(nextStatuses("ENTREGADO")).toEqual(["ENTREGADO"]);
+    expect(nextStatuses("CANCELADO")).toEqual(["CANCELADO"]);
+  });
+
+  test("repetir el estado actual siempre es válido y un estado desconocido solo ofrece el suyo", () => {
+    expect(canTransition("ACEPTADO", "ACEPTADO")).toBe(true);
+    expect(nextStatuses("RARO")).toEqual(["RARO"]);
   });
 });

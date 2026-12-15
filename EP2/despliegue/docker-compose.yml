@@ -27,6 +27,8 @@ services:
       RABBITMQ_ADDRESSES: ${RABBITMQ_ADDRESSES:-localhost:5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-}
+      # Stock (Spec 048): orders le pide a catalog descontar y devolver cupos por la red interna de Docker (nombre del servicio).
+      CATALOG_SERVICE_URL: http://catalog:8082
 
   catalog:
     build: ../../../ms-cleanfresh-catalog

@@ -2367,3 +2367,38 @@ input {
   font-size: 0.6rem;
   font-weight: 600;
 }
+
+/* Stock por sucursal y edición de cupos (Spec 048) */
+.service2-stock {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted, #6b7280);
+  margin-top: 2px;
+}
+.service2-stock-out,
+.catalog2-row-stock-out,
+.op2-catalog-stock-out {
+  color: #b91c1c;
+  font-weight: 600;
+}
+.catalog2-stock-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.catalog2-stock-input {
+  width: 4.5rem;
+  padding: 0.3rem 0.45rem;
+  text-align: right;
+}
+.stock-input-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.stock-input {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+}

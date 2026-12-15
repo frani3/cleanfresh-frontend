@@ -76,23 +76,32 @@ else
   sin=$(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o '"numeroOrden"' | wc -l)
   [ "$sin" = "0" ] && ok "el Cliente aún no tiene avisos (la orden no está lista)" || fallo "el Cliente ya tenía $sin aviso(s) antes de despachar"
 
-  cod=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "localhost:8081/api/orders/$num/estado" -H 'Content-Type: application/json' -d '{"estado":"DESPACHADO"}')
-  [ "$cod" = "200" ] && ok "orden $num pasada a DESPACHADO (HTTP 200)" || fallo "no se pudo despachar $num (HTTP $cod)"
-  curl -s -o /dev/null -X PUT "localhost:8081/api/orders/$num/estado" -H 'Content-Type: application/json' -d '{"estado":"DESPACHADO"}'
-  cod=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "localhost:8081/api/orders/$num/estado" -H 'Content-Type: application/json' -d '{"estado":"VOLANDO"}')
+  # Spec 048: el flujo del caso es estricto. Despachar sin aceptar se rechaza (409) y la orden se recorre paso a paso.
+  estado() { curl -s -o /dev/null -w '%{http_code}' -X PUT "localhost:8081/api/orders/$num/estado" -H 'Content-Type: application/json' -d "{\"estado\":\"$1\"}"; }
+  cod=$(estado DESPACHADO)
+  [ "$cod" = "409" ] && ok "no se puede despachar una orden que no se aceptó (HTTP 409)" || fallo "despachar sin aceptar respondió HTTP $cod (se esperaba 409)"
+  for paso in ACEPTADO EN_PREPARACION DESPACHADO; do
+    cod=$(estado $paso)
+    [ "$cod" = "200" ] && ok "orden $num pasada a $paso (HTTP 200)" || fallo "no se pudo pasar $num a $paso (HTTP $cod)"
+  done
+  estado DESPACHADO >/dev/null
+  cod=$(estado VOLANDO)
   [ "$cod" = "400" ] && ok "un estado inválido se rechaza (HTTP 400)" || fallo "un estado inválido respondió HTTP $cod (se esperaba 400)"
+  cod=$(estado ACEPTADO)
+  [ "$cod" = "409" ] && ok "tampoco se puede retroceder una orden despachada (HTTP 409)" || fallo "retroceder respondió HTTP $cod (se esperaba 409)"
 
-  if esperar "curl -s 'localhost:8083/api/notificaciones?cliente=$marca' | grep -q '\"numeroOrden\":\"$num\"'"; then
-    ok "aviso al Cliente: $(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o "\"mensaje\":\"Tu pedido $num[^\"]*" | sed 's/"mensaje":"//' | head -1)"
+  if esperar "curl -s 'localhost:8083/api/notificaciones?cliente=$marca' | grep -q 'Tu pedido $num[^\"]*est.. listo'"; then
+    ok "aviso al Cliente: $(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o "\"mensaje\":\"Tu pedido $num[^\"]*est.. listo[^\"]*" | sed 's/"mensaje":"//' | head -1)"
   else
     fallo "no apareció el aviso de pedido listo para $marca"
   fi
   esperar "curl -s localhost:8083/api/boletas | grep -q '\"numeroOrden\":\"$num\"'" && ok "boleta registrada: $(curl -s localhost:8083/api/boletas | grep -o "\"numeroBoleta\":\"[^\"]*\",\"numeroOrden\":\"$num\"" | cut -d'"' -f4)" || fallo "no apareció la boleta de $num (q.cmd.invoice)"
   sleep 4
   dup=$(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o '"numeroOrden"' | wc -l)
-  [ "$dup" = "1" ] && ok "despachar dos veces no duplica el aviso ($dup aviso)" || fallo "el Cliente tiene $dup avisos de $num (se esperaba 1)"
+  # Un aviso por cada cambio de estado que el Cliente debe saber: aceptado, en preparación y listo (despacharlo dos veces no suma otro).
+  [ "$dup" = "3" ] && ok "un aviso por cada cambio y repetir un estado no lo duplica ($dup avisos: aceptado, en preparación y listo)" || fallo "el Cliente tiene $dup avisos de $num (se esperaban 3)"
   m=$(curl -s -X PUT "localhost:8083/api/notificaciones/leidas?cliente=$marca" | grep -o '[0-9]*' | head -1)
-  [ "$m" = "1" ] && ok "marcar leídos solo afecta a ese Cliente ($m aviso)" || fallo "marcar leídos devolvió: $m"
+  [ "$m" = "3" ] && ok "marcar leídos solo afecta a ese Cliente ($m avisos)" || fallo "marcar leídos devolvió: $m (se esperaban 3)"
   docker compose logs --since 3m orders 2>&1 | grep -q "No se pudo publicar" && fallo "orders no pudo publicar en RabbitMQ" || ok "orders sin errores de publicación"
 fi
 

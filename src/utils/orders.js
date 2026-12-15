@@ -50,3 +50,24 @@ export function formatOrderDate(order, zonaHoraria) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(order.createdAt || ""));
   return match ? `${pad(match[3])}-${pad(match[2])}-${match[1]}` : "";
 }
+
+// Flujo de estados del caso (Spec 048): solo se avanza en orden y se puede cancelar hasta antes de despachar. Es el mismo
+// que aplica `orders` (responde 409 si no se cumple); la pantalla lo usa para no ofrecer saltos que se van a rechazar.
+export const STATUS_TRANSITIONS = {
+  CREADO: ["ACEPTADO", "CANCELADO"],
+  ACEPTADO: ["EN_PREPARACION", "CANCELADO"],
+  EN_PREPARACION: ["DESPACHADO", "CANCELADO"],
+  DESPACHADO: ["ENTREGADO"],
+  ENTREGADO: [],
+  CANCELADO: [],
+};
+
+// Los estados que se pueden elegir para una orden que está en `status`: el actual (primero, para que el selector parta
+// ahí) y los siguientes permitidos. Un estado desconocido solo ofrece el mismo.
+export function nextStatuses(status) {
+  return [status, ...(STATUS_TRANSITIONS[status] || [])];
+}
+
+export function canTransition(from, to) {
+  return from === to || (STATUS_TRANSITIONS[from] || []).includes(to);
+}

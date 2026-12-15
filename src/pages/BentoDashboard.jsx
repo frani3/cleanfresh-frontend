@@ -30,7 +30,18 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { getHealth, getCatalog, getOrders, createOrder, updateOrderStatus } from "../services/apiService";
+import {
+  getHealth,
+  getCatalog,
+  getOrders,
+  createOrder,
+  updateOrderStatus,
+  createService as apiCreateService,
+  updateService as apiUpdateService,
+  deleteService as apiDeleteService,
+  setServiceStock,
+  describeApiError,
+} from "../services/apiService";
 import NotificationBell from "../components/NotificationBell";
 import NotificationsPanel from "../components/NotificationsPanel";
 import AnalyticsPanel from "../components/AnalyticsPanel";
@@ -38,7 +49,8 @@ import AuditPanel from "../components/AuditPanel";
 import useNotifications, { POLL_MS } from "../hooks/useNotifications";
 import OrderFilters, { OrderListFooter } from "../components/OrderFilters";
 import useOrderFilters from "../hooks/useOrderFilters";
-import { compareNewestFirst, formatOrderDate } from "../utils/orders";
+import { compareNewestFirst, formatOrderDate, nextStatuses } from "../utils/orders";
+import { isValidStock, serviceToRequest, stockIn, stockLabel } from "../utils/catalog";
 
 /* =========================================================
    Datos mock — en producción vendrían de las APIs de
@@ -205,7 +217,7 @@ function OrderLifecycleModal({ order, canEdit, onChangeStatus, onClose }) {
             value={nextStatus}
             onChange={(e) => setNextStatus(e.target.value)}
           >
-            {STATUS_FLOW.map((s) => (
+            {nextStatuses(order.status).map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABELS[s]}
               </option>
@@ -260,6 +272,11 @@ function ServiceCard({ service, action, branch }) {
           <Clock size={11} />
           Entrega {service.eta}
         </div>
+        {branch && stockLabel(stockIn(service, branch)) && (
+          <div className={`service2-stock ${stockIn(service, branch) === 0 ? "service2-stock-out" : ""}`}>
+            {stockLabel(stockIn(service, branch))}
+          </div>
+        )}
       </div>
       <div className="service2-footer">
         <span className="service2-price">{formatCLP(service.price)}</span>
@@ -346,13 +363,21 @@ function ServiceFormModal({ initialService, onSubmit, onClose }) {
   const [branches, setBranches] = useState(
     initialService?.branches || BRANCHES.reduce((acc, b) => ({ ...acc, [b]: true }), {})
   );
+  // Spec 048: cupos (stock) por sucursal, como texto mientras se escribe. Un servicio nuevo parte con 20 en cada una.
+  const [stock, setStock] = useState(() =>
+    BRANCHES.reduce(
+      (acc, b) => ({ ...acc, [b]: String(stockIn(initialService, b) ?? 20) }),
+      {}
+    )
+  );
   const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const toggleBranch = (b) => {
     setBranches((prev) => ({ ...prev, [b]: !prev[b] }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const trimmedName = name.trim();
@@ -366,14 +391,29 @@ function ServiceFormModal({ initialService, onSubmit, onClose }) {
       setError("El precio debe ser un número mayor a 0.");
       return;
     }
+    if (BRANCHES.some((b) => !isValidStock(stock[b]))) {
+      setError("Los cupos deben ser números enteros iguales o mayores que 0.");
+      return;
+    }
 
-    onSubmit({
-      id: initialService?.id,
-      name: trimmedName,
-      price: numericPrice,
-      eta,
-      branches,
-    });
+    setError(null);
+    setSaving(true);
+    try {
+      // Specs 048 y 050: se guarda en el backend; si lo rechaza (nombre repetido, datos inválidos), el motivo se
+      // muestra acá y el formulario queda abierto.
+      await onSubmit({
+        id: initialService?.id,
+        name: trimmedName,
+        description: initialService?.description || "",
+        price: numericPrice,
+        eta,
+        branches,
+        stock: BRANCHES.reduce((acc, b) => ({ ...acc, [b]: Number(stock[b]) }), {}),
+      });
+    } catch (err) {
+      setError(`No se pudo guardar: ${describeApiError(err)}`);
+      setSaving(false);
+    }
   };
 
   return (
@@ -441,13 +481,33 @@ function ServiceFormModal({ initialService, onSubmit, onClose }) {
           </div>
         </div>
 
+        <div className="form-field">
+          <label className="form-label">Cupos (stock) por sucursal</label>
+          <div className="stock-input-grid">
+            {BRANCHES.map((b) => (
+              <label key={b} className="stock-input">
+                <span>{b}</span>
+                <input
+                  className="form-input"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={stock[b]}
+                  onChange={(e) => setStock((prev) => ({ ...prev, [b]: e.target.value }))}
+                  aria-label={`Cupos en ${b}`}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+
         {error && <p className="form-error">{error}</p>}
 
         <div className="modal-footer">
           <button type="button" className="btn2 btn2-outline" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn2 btn2-primary">
+          <button type="submit" className="btn2 btn2-primary" disabled={saving}>
             {isEdit ? "Guardar cambios" : "Crear servicio"}
           </button>
         </div>
@@ -661,7 +721,7 @@ function OrderViewModal({ order, services, onSave, onDelete, onClose }) {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {STATUS_FLOW.map((s) => (
+            {nextStatuses(order.status).map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABELS[s]}
               </option>
@@ -906,14 +966,51 @@ const ADMIN_TABS = [
   { key: "audit", label: "Auditoría", subtitle: "Quién hizo qué, cuándo y desde dónde (Kafka)", icon: ShieldCheck },
 ];
 
+// Spec 048: el Admin ajusta de un paso los cupos de un servicio en la sucursal que está viendo (PUT /api/catalog/{id}/stock).
+function StockEditor({ service, branch, onSave }) {
+  const current = stockIn(service, branch);
+  const [value, setValue] = useState(current === undefined ? "" : String(current));
+
+  useEffect(() => {
+    setValue(current === undefined ? "" : String(current));
+  }, [current, branch]);
+
+  const changed = value.trim() !== String(current);
+  return (
+    <span className="catalog2-stock-editor">
+      <input
+        className="form-input catalog2-stock-input"
+        type="number"
+        min="0"
+        step="1"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label={`Cupos de ${service.name} en ${branch}`}
+      />
+      <button
+        type="button"
+        className="btn2 btn2-outline"
+        disabled={!changed || !isValidStock(value)}
+        onClick={() => onSave(service.id, branch, Number(value))}
+        aria-label={`Guardar cupos de ${service.name} en ${branch}`}
+        title="Guardar cupos"
+      >
+        <Check size={12} />
+      </button>
+    </span>
+  );
+}
+
 function AdminView({
   orders,
   healthError,
   latencyMs,
   services,
+  catalogError,
   onAddService,
   onUpdateService,
   onToggleServiceBranch,
+  onSetServiceStock,
   onDeleteService,
   onAddOrder,
   onUpdateOrder,
@@ -943,11 +1040,12 @@ function AdminView({
 
   const currentTab = ADMIN_TABS.find((t) => t.key === activeTab);
 
-  const handleServiceSubmit = (data) => {
+  // Specs 048 y 050: crear o editar se guarda en el backend; si lo rechaza, el error sube hasta el formulario (que sigue abierto).
+  const handleServiceSubmit = async (data) => {
     if (data.id) {
-      onUpdateService(data);
+      await onUpdateService(data);
     } else {
-      onAddService(data);
+      await onAddService(data);
     }
     setServiceModal(null);
   };
@@ -1134,6 +1232,11 @@ function AdminView({
                 ))}
               </select>
             </div>
+            {catalogError && (
+              <p className="form-error" role="alert">
+                {catalogError}
+              </p>
+            )}
             <div className="catalog2-list">
               {services.map((s) => {
                 const enabledHere = Boolean(s.branches[catalogBranch]);
@@ -1154,9 +1257,18 @@ function AdminView({
                       </p>
                       <p className="catalog2-row-eta">
                         Entrega {s.eta} · {enabledCount}/{BRANCHES.length} sucursales
+                        {stockLabel(stockIn(s, catalogBranch)) && (
+                          <span
+                            className={`catalog2-row-stock ${stockIn(s, catalogBranch) === 0 ? "catalog2-row-stock-out" : ""}`}
+                          >
+                            {" · "}
+                            {stockLabel(stockIn(s, catalogBranch))} en {catalogBranch}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <div className="catalog2-row-actions">
+                      <StockEditor service={s} branch={catalogBranch} onSave={onSetServiceStock} />
                       <span className="catalog2-row-price">{formatCLP(s.price)}</span>
                       <button
                         className="btn2 btn2-outline"
@@ -1207,9 +1319,10 @@ function AdminView({
                 title="Eliminar servicio"
                 message={`¿Eliminar "${deleteServiceTarget.name}" del catálogo? Esta acción no se puede deshacer.`}
                 confirmLabel="Eliminar"
-                onConfirm={() => {
-                  onDeleteService(deleteServiceTarget.id);
+                onConfirm={async () => {
+                  const id = deleteServiceTarget.id;
                   setDeleteServiceTarget(null);
+                  await onDeleteService(id);
                 }}
                 onCancel={() => setDeleteServiceTarget(null)}
               />
@@ -1361,6 +1474,12 @@ function OperadorView({
                   <span className={availableHere ? "op2-catalog-avail" : "op2-catalog-unavail"}>
                     {availableHere ? "Disponible" : "No disponible"}
                   </span>
+                  {stockLabel(stockIn(s, sucursal)) && (
+                    <span className={`op2-catalog-stock ${stockIn(s, sucursal) === 0 ? "op2-catalog-stock-out" : ""}`}>
+                      {" · "}
+                      {stockLabel(stockIn(s, sucursal))}
+                    </span>
+                  )}
                 </div>
                 <div className="op2-catalog-right">
                   <span className="op2-catalog-price">{formatCLP(s.price)}</span>
@@ -1535,6 +1654,8 @@ function ClienteView({ services, orders, cognitoUsername, onRequestOrder, notifi
 // Spec 030: texto legible para un error al cambiar el estado de una orden.
 function describeStatusError(error) {
   const status = error?.response?.status;
+  // Spec 048: 409 (salto de estado no permitido o sin cupos) y 503 (catálogo caído) traen su motivo.
+  if (status === 409 || status === 503) return describeApiError(error);
   if (status === 403) return "no tienes permiso sobre esa orden.";
   if (status === 404) return "la orden ya no existe.";
   if (status === 400) return "el estado no es válido.";
@@ -1561,6 +1682,8 @@ function BentoDashboard() {
   // Spec 030: error al guardar un cambio de estado en el backend.
   const [statusError, setStatusError] = useState("");
   const [services, setServices] = useState([]);
+  // Specs 048 y 050: error al modificar el catálogo en el backend (stock, disponibilidad, eliminar).
+  const [catalogError, setCatalogError] = useState("");
   const [healthError, setHealthError] = useState(null);
   const [latencyMs, setLatencyMs] = useState(null);
 
@@ -1675,15 +1798,42 @@ function BentoDashboard() {
     }
   };
 
-  const addService = (data) => {
-    const id = `svc-${Date.now()}`;
-    setServices((prev) => [...prev, { ...data, id }]);
+  // Specs 048 y 050 (Admin): el catálogo se guarda de verdad en el backend. Crear y editar lanzan el error para que el
+  // formulario lo muestre y siga abierto; las demás acciones lo dejan en `catalogError`, sobre la lista.
+  const replaceService = (saved) =>
+    setServices((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
+
+  const addService = async (data) => {
+    const saved = await apiCreateService(serviceToRequest(data));
+    setServices((prev) => [...prev, saved]);
   };
 
-  const updateService = (data) => {
-    setServices((prev) => prev.map((s) => (s.id === data.id ? { ...s, ...data } : s)));
+  const updateService = async (data) => {
+    replaceService(await apiUpdateService(data.id, serviceToRequest(data)));
   };
 
+  const runCatalogAction = async (accion, fn) => {
+    setCatalogError("");
+    try {
+      await fn();
+    } catch (error) {
+      setCatalogError(`${accion}: ${describeApiError(error)}`);
+    }
+  };
+
+  const toggleServiceBranchSaved = (id, branchName) =>
+    runCatalogAction("No se pudo cambiar la disponibilidad", async () => {
+      const current = services.find((s) => s.id === id);
+      const branches = { ...current.branches, [branchName]: !current.branches[branchName] };
+      replaceService(await apiUpdateService(id, serviceToRequest({ ...current, branches })));
+    });
+
+  const changeServiceStock = (id, branchName, cupos) =>
+    runCatalogAction("No se pudo actualizar el stock", async () => {
+      replaceService(await setServiceStock(id, branchName, cupos));
+    });
+
+  // El Operador solo marca la disponibilidad en su pantalla (Spec 021); modificar el catálogo es del Admin.
   const toggleServiceBranch = (id, branchName) => {
     setServices((prev) =>
       prev.map((s) =>
@@ -1694,9 +1844,11 @@ function BentoDashboard() {
     );
   };
 
-  const deleteService = (id) => {
-    setServices((prev) => prev.filter((s) => s.id !== id));
-  };
+  const deleteService = (id) =>
+    runCatalogAction("No se pudo eliminar el servicio", async () => {
+      await apiDeleteService(id);
+      setServices((prev) => prev.filter((s) => s.id !== id));
+    });
 
   const addOrder = (data) => {
     const id = `ORD-${Date.now()}`;
@@ -1848,9 +2000,11 @@ function BentoDashboard() {
           healthError={healthError}
           latencyMs={latencyMs}
           services={services}
+          catalogError={catalogError}
           onAddService={addService}
           onUpdateService={updateService}
-          onToggleServiceBranch={toggleServiceBranch}
+          onToggleServiceBranch={toggleServiceBranchSaved}
+          onSetServiceStock={changeServiceStock}
           onDeleteService={deleteService}
           onAddOrder={addOrder}
           onUpdateOrder={updateOrder}

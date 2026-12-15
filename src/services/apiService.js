@@ -34,15 +34,56 @@ export async function getHealth() {
 // duracionHoras/sucursales) a la que ya espera el resto del frontend
 // (name/price/eta/branches) — así los componentes no necesitan saber
 // que del otro lado hay un DTO distinto.
-export async function getCatalog() {
-  const response = await apiClient.get("/catalog");
-  return response.data.map((item) => ({
+// Specs 048 y 050: además trae el stock por sucursal (`stock`, los cupos) y la descripción.
+function mapService(item) {
+  return {
     id: item.id,
     name: item.nombre,
+    description: item.descripcion || "",
     price: item.precio,
     eta: `${item.duracionHoras}h`,
     branches: item.sucursales,
-  }));
+    stock: item.cupos || {},
+  };
+}
+
+export async function getCatalog() {
+  const response = await apiClient.get("/catalog");
+  return response.data.map(mapService);
+}
+
+// Specs 048 y 050 (solo Admin): crear, editar y eliminar servicios del catálogo y fijar sus cupos por sucursal. El cuerpo
+// ya viene armado (ver utils/catalog.js). Los errores (400, 403, 404, 409, 503) los maneja quien llama.
+export async function createService(request) {
+  const response = await apiClient.post("/catalog", request);
+  return mapService(response.data);
+}
+
+export async function updateService(id, request) {
+  const response = await apiClient.put(`/catalog/${encodeURIComponent(id)}`, request);
+  return mapService(response.data);
+}
+
+export async function deleteService(id) {
+  await apiClient.delete(`/catalog/${encodeURIComponent(id)}`);
+}
+
+export async function setServiceStock(id, sucursal, cupos) {
+  const response = await apiClient.put(`/catalog/${encodeURIComponent(id)}/stock`, { sucursal, cupos });
+  return mapService(response.data);
+}
+
+// El motivo de un error del BFF: el mensaje que trae (por ejemplo "Sin cupos de Planchado en Providencia") o, si no, un
+// texto según el código.
+export function describeApiError(error, porDefecto = "error desconocido.") {
+  const message = error?.response?.data?.message;
+  if (message) return message;
+  const status = error?.response?.status;
+  if (status === 403) return "no tienes permiso para esta acción.";
+  if (status === 404) return "ya no existe.";
+  if (status === 409) return "la operación no es posible en el estado actual.";
+  if (status === 503) return "el servicio no está disponible, intenta de nuevo en un momento.";
+  return error?.message || porDefecto;
 }
 
 // Idem para órdenes: numeroOrden/cliente/servicio/estado/fecha/total/
