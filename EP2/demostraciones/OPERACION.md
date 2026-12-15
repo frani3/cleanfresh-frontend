@@ -47,9 +47,9 @@ el BFF tiene Elastic IP y las IP privadas no cambian.
 En PowerShell, con la llave `.pem` de la key pair:
 
 ```powershell
-ssh -i "C:\Users\franc\Downloads\key.pem" ec2-user@<IP-PUBLICA-EC2-2>   # microservicios
-ssh -i "C:\Users\franc\Downloads\key.pem" ec2-user@3.213.118.143        # BFF (IP fija)
-ssh -i "C:\Users\franc\Downloads\key.pem" ec2-user@<IP-PUBLICA-EC2-MQ>      # RabbitMQ
+ssh -i "C:\Users\franc\Downloads\labsuser.pem" ec2-user@<IP-PUBLICA-EC2-2>   # microservicios
+ssh -i "C:\Users\franc\Downloads\labsuser.pem" ec2-user@54.234.252.2        # BFF (IP fija)
+ssh -i "C:\Users\franc\Downloads\labsuser.pem" ec2-user@<IP-PUBLICA-EC2-MQ>      # RabbitMQ
 ```
 
 El puerto 22 solo acepta tu IP pública. Si hay timeout, tu IP cambió: editar la
@@ -102,7 +102,7 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/api/orders   # 401 sin t
 
 El BFF no registra cada petición; un log vacío es normal. Sus variables están en `~/bff.env`
 (`COGNITO_ISSUER_URI`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` y las URL de los microservicios, entre ellas
-`ORDERS_SERVICE_URL=http://172.31.39.91:8081` ... `MQ_ADMIN_SERVICE_URL=http://172.31.39.91:8086`; el archivo no se sube a git). Para actualizarlo:
+`ORDERS_SERVICE_URL=http://172.31.21.74:8081` ... `MQ_ADMIN_SERVICE_URL=http://172.31.21.74:8086`; el archivo no se sube a git). Para actualizarlo:
 
 ```bash
 cd ~/ms-cleanfresh-bff && git pull && docker build -q -t cleanfresh/bff .
@@ -160,7 +160,7 @@ base no responde desde internet, pero la app funciona.
 > Las demostraciones guiadas (servicio de notificaciones caído, nodo caído y cola muerta) están en [`RABBITMQ.md`](RABBITMQ.md);
 > aquí va la verificación técnica y el administrador.
 
-La mensajería corre en la EC2 `cleanfresh-mq` (IP privada `172.31.18.141`): dos nodos
+La mensajería corre en la EC2 `cleanfresh-mq` (IP privada `172.31.16.16`): dos nodos
 RabbitMQ (`rabbit1`, `rabbit2`) en un solo clúster, con las 3 colas de comandos
 (`q.cmd.email`, `q.cmd.kitchen`, `q.cmd.invoice`), cada una con su cola de mensajes muertos
 (`.dlq`), y los exchanges `cmd.direct`, `cmd.topic` y `cmd.dead.dlx`. Detalle en
@@ -200,7 +200,7 @@ persistentes sobreviven.
 
 ```bash
 cd ~/cleanfresh/cleanfresh-frontend/EP2/despliegue
-MQ_DIR=$PWD MQ_API=http://172.31.18.141:15672 ESPERA_DLQ=100 bash mq/verificar-flujo.sh
+MQ_DIR=$PWD MQ_API=http://172.31.16.16:15672 ESPERA_DLQ=100 bash mq/verificar-flujo.sh
 ```
 
 Comprueba: orden normal por `cmd.direct` (ticket de taller y aviso al Operador), despacho (aviso al
@@ -230,7 +230,7 @@ por el BFF y solo con rol Admin. Desde la consola del navegador, con sesión de 
 ```js
 const k = Object.keys(sessionStorage).find(k => k.startsWith('oidc.user:'));
 const t = JSON.parse(sessionStorage[k]).access_token;
-const base = 'https://0ksy5y3586.execute-api.us-east-1.amazonaws.com/api/mq/';
+const base = 'https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/api/mq/';
 const llamar = async (m, r, cuerpo) => { const x = await fetch(base + r, {method: m, headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: cuerpo && JSON.stringify(cuerpo)}); console.log(m, r, x.status, (await x.text()).slice(0, 200)); };
 await llamar('GET', 'topologia');                       // nodos, exchanges, colas y bindings
 await llamar('GET', 'metricas');                        // mensajes por cola y alerta de DLQ
@@ -269,7 +269,7 @@ sesión iniciada (Chrome pide escribir `allow pasting` antes de pegar):
 const k = Object.keys(sessionStorage).find(k => k.startsWith('oidc.user:'));
 const t = JSON.parse(sessionStorage[k]).access_token;
 for (const p of ['reportes','auditoria'])
-  fetch('https://0ksy5y3586.execute-api.us-east-1.amazonaws.com/api/'+p, {headers:{Authorization:'Bearer '+t}})
+  fetch('https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/api/'+p, {headers:{Authorization:'Bearer '+t}})
     .then(async r => console.log(p, r.status, (await r.text()).slice(0,80)));
 ```
 
@@ -278,8 +278,8 @@ Esperado: **Admin** `200` en las dos; **Operador** y **Cliente** `403`.
 Sin token (desde cualquier terminal):
 
 ```powershell
-curl.exe -s -o NUL -w "%{http_code}`n" https://0ksy5y3586.execute-api.us-east-1.amazonaws.com/api/orders   # 401 (authorizer)
-curl.exe -s -o NUL -w "%{http_code}`n" http://3.213.118.143:8080/api/orders                                  # 401 (BFF directo)
+curl.exe -s -o NUL -w "%{http_code}`n" https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/api/orders   # 401 (authorizer)
+curl.exe -s -o NUL -w "%{http_code}`n" http://54.234.252.2:8080/api/orders                                  # 401 (BFF directo)
 ```
 
 ### 5.5 Aislamiento de red (AC 16)
@@ -288,13 +288,13 @@ Desde la PC (fuera de AWS), estas conexiones **no deben responder**:
 
 ```powershell
 Test-NetConnection <IP-PUBLICA-EC2-2> -Port 8081      # TcpTestSucceeded : False (también 8082–8086)
-Test-NetConnection cleanfresh-db.cjeictyledp6.us-east-1.rds.amazonaws.com -Port 5432   # False
+Test-NetConnection cleanfresh-db.cfcxeqczwzat.us-east-1.rds.amazonaws.com -Port 5432   # False
 ```
 
 Lo mismo para RabbitMQ: `Test-NetConnection <IP-PUBLICA-EC2-MQ> -Port 5672` debe dar `False` (AMQP solo acepta a los
 microservicios); el panel (15672) solo responde desde tu IP.
 
-En cambio `Test-NetConnection 3.213.118.143 -Port 8080` sí responde: es la única
+En cambio `Test-NetConnection 54.234.252.2 -Port 8080` sí responde: es la única
 entrada pública, detrás de API Gateway.
 
 ### 5.6 Reinicios (ACs 14–15)
@@ -453,7 +453,7 @@ La demostración anterior (`demo-desacople.sh`, 5.8) cubre solo el sentido Clien
 | El módulo de notificaciones no muestra avisos (o la campanita no cuenta) | Revisar que `notificaciones` esté `Up` y con `RABBIT_ENABLED=true`, y que el BFF tenga `NOTIFICACIONES_SERVICE_URL` (si falta, apunta a `localhost:8083`). Probar `curl localhost:8083/api/notificaciones` en la EC2 #2 |
 | Cambiar el estado de una orden da error en la app | Un Operador solo puede cambiar órdenes de la sucursal que tiene en turno (403 si es de otra). `orders` responde 400 si el estado no es válido |
 | 401 con token válido | El token expiró: cerrar sesión y volver a entrar |
-| Se cambió la IP pública de la EC2 #2 o de `cleanfresh-mq` | Solo afecta al SSH y al panel; el BFF y los servicios usan las IP privadas (`172.31.39.91` y `172.31.18.141`) |
+| Se cambió la IP pública de la EC2 #2 o de `cleanfresh-mq` | Solo afecta al SSH y al panel; el BFF y los servicios usan las IP privadas (`172.31.21.74` y `172.31.16.16`) |
 | `/api/mq/...` responde 503 | El BFF no alcanza al administrador: `cleanfresh-sg-ms` debe aceptar el puerto 8086 desde `cleanfresh-sg-bff`, y `mq-admin` debe estar `Up` |
 | Un nodo de RabbitMQ no arranca o `mq-init` no crea los espejos | `cd ~/mq && sudo docker compose logs mq-init`; con volúmenes nuevos `sudo docker compose down -v && sudo docker compose up -d` (borra los mensajes) |
 | El clúster no se ve completo en el panel tras reiniciar la EC2 `mq` | Esperar ~2 minutos: los contenedores arrancan solos y el segundo nodo tarda más. `sudo docker ps` en `~/mq` |
@@ -463,5 +463,5 @@ La demostración anterior (`demo-desacople.sh`, 5.8) cubre solo el sentido Clien
 Las 3 EC2 (BFF, microservicios y RabbitMQ), la RDS y la API Gateway son recursos reales y **cobran mientras
 existan**. Eliminarlos o detenerlos en la consola (EC2 → Terminate/Stop,
 RDS → Delete o Stop temporarily, API Gateway → Delete) y liberar la Elastic IP del BFF
-(`3.213.118.143`), que cobra si queda sin asociar. El User Pool de Cognito tiene costo despreciable en
+(`54.234.252.2`), que cobra si queda sin asociar. El User Pool de Cognito tiene costo despreciable en
 este uso, pero también se puede borrar.

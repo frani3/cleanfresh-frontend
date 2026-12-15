@@ -10,7 +10,7 @@ para calcular KPIs y mantener la línea de tiempo de auditoría, que el panel Ad
 |---|---|
 | Entender por qué Kafka y cómo encaja con RabbitMQ (diagrama, tópicos, decisiones) | [`ARQUITECTURA.md`](ARQUITECTURA.md) |
 | Presentar las demostraciones (clúster, eventos, grupos, caída de un broker, DLT, administrador) | [`demostraciones/KAFKA.md`](demostraciones/KAFKA.md) |
-| Levantar Zookeeper, los brokers y Kafka-UI | [`despliegue/README.md`](despliegue/README.md) |
+| Levantar Zookeeper, los brokers y Kafbat UI | [`despliegue/README.md`](despliegue/README.md) |
 | Llevarlo a AWS (EC2 de Kafka, bases de la RDS, servicios, BFF) | [`despliegue/AWS.md`](despliegue/AWS.md) |
 | Saber qué se hizo en cada paso y cómo se verificó | [`specs/README.md`](specs/README.md) |
 | La evidencia de las verificaciones (salidas y capturas) | [`EVIDENCIA-EP5.md`](EVIDENCIA-EP5.md) |
@@ -27,11 +27,11 @@ EP5/
 ├── demostraciones/
 │   └── KAFKA.md               # las 8 demostraciones, paso a paso
 ├── despliegue/
-│   ├── README.md              # cómo levantar Kafka y Kafka-UI (local o en una EC2)
+│   ├── README.md              # cómo levantar Kafka y Kafbat UI (local o en una EC2)
 │   ├── AWS.md                 # despliegue en AWS (Spec 047)
 │   ├── rds-crear-bases.sh/.sql  # reportes_db y auditoria_db en la RDS
 │   ├── kafka/                 # docker-compose: Zookeeper x3 + brokers x3 + kafka-init (crear-topicos.sh) y verificar-kafka.sh
-│   └── kafka-ui/              # docker-compose: Kafka-UI
+│   └── kafka-ui/              # docker-compose: Kafbat UI
 └── specs/                     # specs 044 a 047 (+ README con el índice)
 ```
 

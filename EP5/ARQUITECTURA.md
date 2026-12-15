@@ -44,7 +44,7 @@ Estado: **implementada y verificada en local** (Specs 044 a 046); despliegue en 
 │ RDS PostgreSQL           │              │ EC2 cleanfresh-kafka (docker compose)         │
 │ orders_db  catalog_db    │              │  Zookeeper x3 (zk1, zk2, zk3)                 │
 │ notificaciones_db        │              │  Brokers x3 (kafka1, kafka2, kafka3)          │
-│ reportes_db auditoria_db │              │  kafka-init (crea los tópicos) · Kafka-UI     │
+│ reportes_db auditoria_db │              │  kafka-init (crea los tópicos) · Kafbat UI     │
 └──────────────────────────┘              └───────────────────────────────────────────────┘
 ```
 
@@ -74,7 +74,7 @@ trabajo no. Y como `orders` publica los eventos de forma asíncrona, **si Kafka 
 | `audit.timeline.auditoria.DLT` | `delete`, 14 días | la original | Ídem para `auditoria` | — |
 
 Los mensajes son JSON tipado (`OrderEventMessage` y `AuditEntryMessage`) con el mismo sobre que los comandos de RabbitMQ (`type`, `eventId`, `timestamp`, `traceId`, `correlationId`, `payload`) y las cabeceras `eventId`,
-`traceId` y `type` visibles en Kafka-UI. Los parámetros de cada tópico viven en `crear-topicos.sh` y en el `application.yaml` del administrador, no en el código de los servicios.
+`traceId` y `type` visibles en Kafbat UI. Los parámetros de cada tópico viven en `crear-topicos.sh` y en el `application.yaml` del administrador, no en el código de los servicios.
 
 ## Cómo funciona cada servicio
 
@@ -97,7 +97,7 @@ Los mensajes son JSON tipado (`OrderEventMessage` y `AuditEntryMessage`) con el 
 - **Zookeeper** (3 nodos) y no KRaft, como pide el caso. Imágenes Confluent 7.6.1 (Kafka 3.6); el cliente es `kafka-clients` 4.2.1 con Spring Kafka 4.1.1.
 - **Los eventos que Kafka no recibe no se reenvían después**: si el clúster está caído más allá del plazo del productor (30 s), el evento se registra en el log y se pierde para Kafka (la orden y los comandos de RabbitMQ no
   se pierden). Un patrón *outbox* lo resolvería; queda como mejora.
-- **Cada compose en su máquina** (apps, RabbitMQ, Kafka), como indica el caso; Kafka-UI en su propio compose.
+- **Cada compose en su máquina** (apps, RabbitMQ, Kafka), como indica el caso; Kafbat UI en su propio compose.
 
 ## Más información
 

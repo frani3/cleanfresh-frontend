@@ -86,7 +86,7 @@ verificación, con una numeración única que continúa entre entregas (índices
 | [ms-cleanfresh-orders](https://github.com/frani3/ms-cleanfresh-orders) | Órdenes (PostgreSQL); publica los comandos a RabbitMQ |
 | [ms-cleanfresh-catalog](https://github.com/frani3/ms-cleanfresh-catalog) | Catálogo de servicios por sucursal |
 | [ms-cleanfresh-notificaciones](https://github.com/frani3/ms-cleanfresh-notificaciones) | Consume RabbitMQ: avisos, tickets, boletas y mensajes muertos |
-| [ms-cleanfresh-reportes](https://github.com/frani3/ms-cleanfresh-reportes) | Reportes (esqueleto) |
-| [ms-cleanfresh-auditoria](https://github.com/frani3/ms-cleanfresh-auditoria) | Auditoría (esqueleto) |
+| [ms-cleanfresh-reportes](https://github.com/frani3/ms-cleanfresh-reportes) | KPIs, ventas por hora, lead time y servicios más pedidos (consume Kafka) |
+| [ms-cleanfresh-auditoria](https://github.com/frani3/ms-cleanfresh-auditoria) | Línea de tiempo y trazabilidad de las órdenes (consume Kafka) |
 | [ms-cleanfresh-mq-admin](https://github.com/frani3/ms-cleanfresh-mq-admin) | Administra RabbitMQ (solo Admin, vía BFF) |
 | [ms-cleanfresh-kafka-admin](https://github.com/frani3/ms-cleanfresh-kafka-admin) | Administra Kafka: tópicos, configuraciones y consumer groups (solo Admin, vía BFF) |

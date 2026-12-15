@@ -34,7 +34,7 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$Ip,
 
-  [string]$Llave = "C:\Users\franc\Downloads\key.pem",
+  [string]$Llave = "C:\Users\franc\Downloads\labsuser.pem",
 
   [switch]$Mostrar
 )

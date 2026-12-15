@@ -23,7 +23,7 @@ general (verificar, reiniciar, logs, bases de datos) está en [`OPERACION.md`](O
 
 | Qué | Detalle |
 |---|---|
-| La llave `key.pem` de las EC2 | La entrega quien administra el laboratorio de AWS |
+| La llave `labsuser.pem` de las EC2 | La entrega quien administra el laboratorio de AWS |
 | Tu IP permitida en los grupos de seguridad | SSH (22) en `cleanfresh-sg-ms` y `cleanfresh-sg-mq`, y los paneles (15672 y 15673) en `cleanfresh-sg-mq`. Quien comparte red con el autor ya está permitido |
 | El usuario y la clave de la consola de RabbitMQ | En el `.env` de `~/mq` en la EC2 `cleanfresh-mq` (terminal 4, paso 3). No se documentan |
 | Los usuarios de la app (Cliente y Operador) | Se piden a quien administra el User Pool de Cognito. No se documentan |
@@ -31,7 +31,7 @@ general (verificar, reiniciar, logs, bases de datos) está en [`OPERACION.md`](O
 | El laboratorio de AWS encendido | Las 3 EC2 y la RDS arriba |
 
 Las **IP públicas** de `cleanfresh-ms` y `cleanfresh-mq` cambian cada vez que se apaga el laboratorio (se ven en la consola de
-EC2 → Instances). Donde dice `<IP-EC2-ms>` o `<IP-EC2-mq>`, va la vigente. Las IP privadas (`172.31.39.91` y `172.31.18.141`) no
+EC2 → Instances). Donde dice `<IP-EC2-ms>` o `<IP-EC2-mq>`, va la vigente. Las IP privadas (`172.31.21.74` y `172.31.16.16`) no
 cambian. El detalle de todos los recursos está en [`CLAUDE.md`](../../CLAUDE.md), sección "Despliegue en AWS".
 
 ### Terminales
@@ -42,12 +42,12 @@ necesita SSH. Si esos puertos sí están abiertos para ti, puedes saltarte la te
 
 | Terminal | Orden | Comando | Esperado |
 |---|---|---|---|
-| **1 TÚNEL** | único | `ssh -i "<ruta>\key.pem" -N -o ServerAliveInterval=30 -L 15682:localhost:15672 -L 15683:localhost:15673 ec2-user@<IP-EC2-mq>` | Sin prompt. No cerrar |
-| **2 MICROSERVICIOS** | 1.º | `ssh -i "<ruta>\key.pem" -o ServerAliveInterval=30 ec2-user@<IP-EC2-ms>` | `[ec2-user@ip-172-31-39-91 ~]$` |
+| **1 TÚNEL** | único | `ssh -i "<ruta>\labsuser.pem" -N -o ServerAliveInterval=30 -L 15682:localhost:15672 -L 15683:localhost:15673 ec2-user@<IP-EC2-mq>` | Sin prompt. No cerrar |
+| **2 MICROSERVICIOS** | 1.º | `ssh -i "<ruta>\labsuser.pem" -o ServerAliveInterval=30 ec2-user@<IP-EC2-ms>` | `[ec2-user@ip-172-31-39-91 ~]$` |
 | | 2.º | `cd ~/cleanfresh/cleanfresh-frontend/EP2/despliegue` | `[ec2-user@ip-172-31-39-91 despliegue]$` |
 | **3 FRONTEND** | 1.º | `cd <ruta>\cleanfresh-frontend` | — |
 | | 2.º | `npm start` | Abre `localhost:3000` |
-| **4 RABBITMQ** | 1.º | `ssh -i "<ruta>\key.pem" -o ServerAliveInterval=30 ec2-user@<IP-EC2-mq>` | `[ec2-user@ip-172-31-18-141 ~]$` |
+| **4 RABBITMQ** | 1.º | `ssh -i "<ruta>\labsuser.pem" -o ServerAliveInterval=30 ec2-user@<IP-EC2-mq>` | `[ec2-user@ip-172-31-18-141 ~]$` |
 | | 2.º | `cd ~/mq` | `[ec2-user@ip-172-31-18-141 mq]$` |
 | | 3.º | `cat .env` | Usuario y clave de la consola |
 
@@ -117,7 +117,7 @@ esperado, porque los avisos los sirve ese mismo microservicio.
 .\servicio-notificaciones.ps1 subir  -Ip <IP-EC2-ms>   # lo levanta y espera a que responda
 ```
 
-La ruta de la llave por defecto es la del autor del script; en otro PC agregar siempre `-Llave <ruta>\key.pem`.
+La ruta de la llave por defecto es la del autor del script; en otro PC agregar siempre `-Llave <ruta>\labsuser.pem`.
 
 ## 4. Demo 2 — Cae un nodo de RabbitMQ con un mensaje dentro
 
@@ -229,7 +229,7 @@ Para ensayar o dejar evidencia sin hacer los pasos a mano (detalle en [`OPERACIO
 |---|---|---|
 | Demo 1 y su continuación, narrada, con pausas para mirar la consola | `./demo-notificaciones.sh --pausas` | Terminal 2 |
 | Demo 2: cae un nodo | `sudo ./demo-nodo-caido.sh` (usa `q.cmd.email` y la deja vacía) | Terminal 4, en `~/mq` |
-| Demo 3 y el resto del flujo | `MQ_DIR=$PWD MQ_API=http://172.31.18.141:15672 ESPERA_DLQ=100 bash mq/verificar-flujo.sh` | Terminal 2 |
+| Demo 3 y el resto del flujo | `MQ_DIR=$PWD MQ_API=http://172.31.16.16:15672 ESPERA_DLQ=100 bash mq/verificar-flujo.sh` | Terminal 2 |
 | Todo el sistema | `./verificar.sh` | Terminal 2 |
 
 No usar los scripts mientras hay pedidos reales esperando en las colas.

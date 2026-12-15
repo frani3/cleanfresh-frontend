@@ -28,9 +28,9 @@ Sistema de gestión para una cadena de lavanderías llamada **Clean&Fresh**, des
 
 | Dato | Valor |
 |---|---|
-| Authority (issuer) | `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Xj0EYCnUK` |
-| Client ID | `37oq5a3q9ur02q13k6c8rg6mct` |
-| Dominio (Hosted UI) | `https://us-east-1xj0eycnuk.auth.us-east-1.amazoncognito.com` |
+| Authority (issuer) | `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh` |
+| Client ID | `4rh9n3es84q79dispnf8k7ggeo` |
+| Dominio (Hosted UI) | `https://cleanfresh-etzmc945.auth.us-east-1.amazoncognito.com` |
 | Redirect URI (callback) | `http://localhost:3000/` (con la barra final; el código usa `${origin}/`) |
 | Logout URI | `http://localhost:3000` |
 | Scope | `openid email profile https://api.cleanfresh.com/access_as_user` |
@@ -38,11 +38,23 @@ Sistema de gestión para una cadena de lavanderías llamada **Clean&Fresh**, des
 ### Usuarios de prueba
 
 Uno por rol (Admin, Operador, Cliente), como grupos del User Pool
-(`cognito:groups`): `admin@cleanfresh.com`, `operador@cleanfresh.com` y un
-Cliente. Las contraseñas no se documentan acá. El User Pool actual
-(`cleanfresh-users`, App Client `cleanfresh-spa`) se creó de nuevo en EP2: el
-laboratorio de EP1 ya no existe. El access token solo trae `username` (un UUID),
-no el correo.
+(`cognito:groups`). El User Pool actual (`cleanfresh-users`, App Client `cleanfresh-spa`) se
+creó de nuevo al migrar a la cuenta de AWS Academy nueva (diciembre de 2026): el de EP2 ya no
+existe. El access token solo trae `username` (un UUID), no el correo.
+
+**Cuentas para revisar la aplicación** (solo de prueba; entran por el Hosted UI de Cognito en
+`http://localhost:3000`):
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Admin | `admin@cleanfresh.com` | `CleanFresh2026!` |
+| Operador | `operador@cleanfresh.com` | `CleanFresh2026!` |
+| Cliente | `cliente@cleanfresh.com` | `CleanFresh2026!` |
+
+> **Ojo:** estas claves son de usuarios de prueba y están a propósito en el repositorio para que
+> otra persona pueda revisar el software (excepción a la regla de la Spec 043). El repositorio es
+> **público**: al terminar la evaluación hay que cambiar las claves o eliminar el User Pool. No
+> reutilizar estas claves en ningún otro sitio.
 
 ---
 
@@ -76,7 +88,7 @@ no el correo.
 | ms-cleanfresh-mq-admin (EP2) | http://localhost:8086 |
 | ms-cleanfresh-kafka-admin (EP5) | http://localhost:8087 |
 | RabbitMQ (AMQP / panel), clúster local de `EP2/despliegue/mq/` | localhost:5672–5673 / http://localhost:15672–15673 |
-| Kafka (3 brokers) y Kafka-UI, de `EP5/despliegue/kafka/` y `kafka-ui/` | localhost:9092, 9093 y 9094 / http://localhost:8090 |
+| Kafka (3 brokers) y Kafbat UI (antes Kafbat UI), de `EP5/despliegue/kafka/` y `kafka-ui/` | localhost:9092, 9093 y 9094 / http://localhost:8090 |
 
 ---
 
@@ -89,26 +101,30 @@ laboratorio, y en EP2 se recreó con otra arquitectura. El frontend sigue en
 
 | Recurso | Valor |
 |---|---|
-| EC2 #1 `cleanfresh-bff` (`t3.small`) | **Elastic IP `3.213.118.143`**:8080 (IP fija), BFF en Docker; IP privada `172.31.33.129` |
-| EC2 #2 `cleanfresh-ms` (`t3.medium`) | IP privada `172.31.39.91`; IP pública variable (cambia al apagar el laboratorio; última conocida `18.215.249.240`, solo se usa para SSH). 6 microservicios con `docker compose` en 8081–8086 (el 8086 es el administrador de RabbitMQ) |
-| RDS PostgreSQL 16 `cleanfresh-db` | `cleanfresh-db.cjeictyledp6.us-east-1.rds.amazonaws.com:5432`, bases `orders_db`, `catalog_db` y `notificaciones_db`, un usuario por servicio, sin acceso público |
-| EC2 #3 `cleanfresh-mq` (`t3.medium`) | IP privada `172.31.18.141` (la que usan los servicios); IP pública variable (última conocida `34.228.79.85`, solo SSH y panel). Clúster RabbitMQ de dos nodos con `docker compose` en `~/mq`: AMQP 5672 y 5673, panel y API de administración 15672 y 15673 (Spec 033). Reemplaza a SQS: la cola `cleanfresh-ordenes` se eliminó |
-| API Gateway (`cleanfresh-api`, HTTP API) | `https://0ksy5y3586.execute-api.us-east-1.amazonaws.com` |
+| EC2 #1 `cleanfresh-bff` (`t3.small`) | **Elastic IP `54.234.252.2`**:8080 (IP fija), BFF en Docker; IP privada `172.31.24.231` |
+| EC2 #2 `cleanfresh-ms` (`t3.large`, 20 GB) | **Elastic IP `184.73.111.61`** (solo SSH); IP privada `172.31.21.74`. 7 microservicios con `docker compose` en 8081–8087 (el 8086 es el administrador de RabbitMQ y el 8087 el de Kafka) |
+| RDS PostgreSQL 16 `cleanfresh-db` (`db.t3.micro`) | `cleanfresh-db.cfcxeqczwzat.us-east-1.rds.amazonaws.com:5432`, bases `orders_db`, `catalog_db`, `notificaciones_db`, `reportes_db` y `auditoria_db` (se crean con `EP5/despliegue/rds-crear-bases.sh`), un usuario por servicio, sin acceso público |
+| EC2 #3 `cleanfresh-mq` (`t3.medium`) | **Elastic IP `3.214.166.58`** (solo SSH y panel); IP privada `172.31.16.16` (la que usan los servicios). Clúster RabbitMQ de dos nodos con `docker compose` en `~/cleanfresh-frontend/EP2/despliegue/mq`: AMQP 5672 y 5673, panel y API de administración 15672 y 15673 (Spec 033). Reemplaza a SQS |
+| EC2 #4 `cleanfresh-kafka` (`t3.medium`, 20 GB) | **Elastic IP `3.220.33.167`** (SSH y Kafbat UI en `:8090`, solo desde la IP del autor); IP privada `172.31.16.117` (la que usan los servicios, puertos 9092–9094). Zookeeper ×3 y 3 brokers con `docker compose` en `EP5/despliegue/kafka`, y Kafbat UI en `EP5/despliegue/kafka-ui` (Spec 047) |
+| API Gateway (`cleanfresh-api`, HTTP API) | `https://ldu36ctp17.execute-api.us-east-1.amazonaws.com` |
 | Ruta `ANY /{proxy+}` | → BFF, con JWT Authorizer de Cognito (audience = client id) |
 | Ruta `OPTIONS /{proxy+}` | → BFF, sin authorizer (el preflight no manda token) |
 
-**IPs al apagar el laboratorio:** las IPs públicas normales cambian cuando el
-laboratorio detiene las instancias. El BFF tiene una **Elastic IP** (`3.213.118.143`)
-justamente para que la API Gateway no apunte a una IP vieja: las integraciones `ANY` y
-`OPTIONS` de la API Gateway usan `http://3.213.118.143:8080/{proxy}`. La EC2 #2 no la
-necesita (el BFF la alcanza por su IP privada `172.31.39.91`). Una Elastic IP sin asociar
-cobra: liberarla al terminar la evaluación. Al reiniciar, los contenedores arrancan solos
-(`restart: unless-stopped`).
+**IPs al apagar el laboratorio:** las 4 EC2 tienen **Elastic IP**, así que sus IP públicas no
+cambian al apagar el laboratorio. La del BFF es la que importa: las integraciones `ANY` y
+`OPTIONS` de la API Gateway usan `http://54.234.252.2:8080/{proxy}`. Los servicios se hablan
+por las IP privadas. Una Elastic IP sin asociar cobra: **liberar las 4 al terminar la evaluación**.
+Al reiniciar, los contenedores arrancan solos (`restart: unless-stopped`).
 
 Grupos de seguridad: `cleanfresh-sg-bff` (8080 público, 22 desde la IP del
-autor), `cleanfresh-sg-ms` (8081–8086 solo desde `cleanfresh-sg-bff`), `cleanfresh-sg-rds` (5432 solo desde
-`cleanfresh-sg-ms`) y `cleanfresh-sg-mq` (5672–5673 y 15672–15673 desde `cleanfresh-sg-ms`; panel y SSH desde la IP del
-autor). Las IP de `ms` y `mq` cambian al apagar el laboratorio: el BFF y los servicios usan las IP privadas.
+autor), `cleanfresh-sg-ms` (8081–8087 solo desde `cleanfresh-sg-bff`; 22 desde la IP del autor), `cleanfresh-sg-rds` (5432 solo desde
+`cleanfresh-sg-ms`), `cleanfresh-sg-mq` (5672–5673 y 15672–15673 desde `cleanfresh-sg-ms`; panel y SSH desde la IP del
+autor) y `cleanfresh-sg-kafka` (9092–9094 desde `cleanfresh-sg-ms`; 22 y 8090 desde la IP del autor). **Si cambia la IP
+pública del autor, hay que actualizar las reglas de SSH, del panel y de Kafbat.**
+
+**Migración de cuenta (diciembre de 2026):** al agotarse el crédito de la cuenta anterior, todo se recreó en otra
+cuenta de AWS Academy con AWS CLI (Cognito, grupos de seguridad, RDS, 4 EC2, Elastic IP y API Gateway). Las
+llaves SSH son ahora `labsuser.pem` (la llave `vockey` de Academy). Los datos de la cuenta anterior no se migraron.
 
 **CORS**: lo resuelve el propio BFF; no se configura CORS en API Gateway (si se
 activa, pisa los headers del BFF y rompe el preflight).
@@ -118,7 +134,7 @@ activa, pisa los headers del BFF y rompe el preflight).
 reinicio; por eso es `t3.medium`.
 
 **Costo real:** son recursos reales de AWS con costo — apagar o eliminar las
-3 EC2, la RDS y la API Gateway después de la evaluación si no se van a usar.
+4 EC2 (con sus Elastic IP), la RDS y la API Gateway después de la evaluación si no se van a usar.
 
 ---
 
@@ -126,18 +142,18 @@ reinicio; por eso es `t3.medium`.
 
 ### Frontend (`.env` en raíz del proyecto)
 ```
-REACT_APP_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Xj0EYCnUK
-REACT_APP_COGNITO_CLIENT_ID=37oq5a3q9ur02q13k6c8rg6mct
-REACT_APP_COGNITO_DOMAIN=https://us-east-1xj0eycnuk.auth.us-east-1.amazoncognito.com
+REACT_APP_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh
+REACT_APP_COGNITO_CLIENT_ID=4rh9n3es84q79dispnf8k7ggeo
+REACT_APP_COGNITO_DOMAIN=https://cleanfresh-etzmc945.auth.us-east-1.amazoncognito.com
 REACT_APP_API_SCOPE=https://api.cleanfresh.com/access_as_user
-REACT_APP_BFF_URL=https://0ksy5y3586.execute-api.us-east-1.amazonaws.com/api
+REACT_APP_BFF_URL=https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/api
 ```
 
 ### BFF (variables de entorno del proceso, no `.env`)
 ```
-COGNITO_ISSUER_URI=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Xj0EYCnUK
-COGNITO_CLIENT_ID=37oq5a3q9ur02q13k6c8rg6mct
-COGNITO_DOMAIN=https://us-east-1xj0eycnuk.auth.us-east-1.amazoncognito.com   # opcional: nombre legible del cliente (Spec 032)
+COGNITO_ISSUER_URI=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh
+COGNITO_CLIENT_ID=4rh9n3es84q79dispnf8k7ggeo
+COGNITO_DOMAIN=https://cleanfresh-etzmc945.auth.us-east-1.amazoncognito.com   # opcional: nombre legible del cliente (Spec 032)
 ```
 
 ---
@@ -367,7 +383,7 @@ el BFF (`/api/mq/**`, rol Admin). Archivos y scripts de verificación en `EP2/de
 ### Eventos y analítica con Kafka (Specs 044 y 045, EP5)
 
 RabbitMQ sigue siendo para **comandos**; **Kafka es para eventos**: hechos que ya ocurrieron y que varios servicios leen a su ritmo. Clúster de **Zookeeper ×3 y 3
-brokers** (`EP5/despliegue/kafka/`, con `kafka-init` que crea los tópicos) y **Kafka-UI** en su propio compose (`EP5/despliegue/kafka-ui/`). Tópicos (3 particiones y 3 réplicas,
+brokers** (`EP5/despliegue/kafka/`, con `kafka-init` que crea los tópicos) y **Kafbat UI** en su propio compose (`EP5/despliegue/kafka-ui/`). Tópicos (3 particiones y 3 réplicas,
 `min.insync.replicas=2`): `orders.events` (`delete`, 7 días; clave = número de orden), `audit.timeline` (`compact,delete`, 30 días) y un DLT por consumidor
 (`orders.events.reportes.DLT`, `orders.events.auditoria.DLT`, `audit.timeline.auditoria.DLT`, 14 días).
 
@@ -430,8 +446,8 @@ java -jar target/ms-cleanfresh-catalog-0.0.1-SNAPSHOT.jar
 
 # Terminal 3 — BFF (puerto 8080)
 cd C:\Users\franc\ms-cleanfresh-bff
-$env:COGNITO_ISSUER_URI="https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Xj0EYCnUK"
-$env:COGNITO_CLIENT_ID="37oq5a3q9ur02q13k6c8rg6mct"
+$env:COGNITO_ISSUER_URI="https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh"
+$env:COGNITO_CLIENT_ID="4rh9n3es84q79dispnf8k7ggeo"
 java -jar target/ms-cleanfresh-bff-0.0.1-SNAPSHOT.jar
 
 # Terminal 4 — Frontend (puerto 3000)
@@ -503,7 +519,7 @@ BFF Spring Boot (localhost:8080)
 AWS Cognito (User Pool, Hosted UI)
         |
         |-- emite access_token con claims "cognito:groups", "client_id", "token_use", "username"
-        |-- issuer: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Xj0EYCnUK
+        |-- issuer: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh
 ```
 
 ---
@@ -560,17 +576,17 @@ de tocar algo ya resuelto.
 
 ## Pendientes
 
-- [ ] **Spec 047 (Kafka en AWS):** el laboratorio estaba apagado y hay que ejecutar [`EP5/despliegue/AWS.md`](EP5/despliegue/AWS.md): crear la EC2 `cleanfresh-kafka` y su grupo de seguridad,
-  las bases `reportes_db` y `auditoria_db` en la RDS (`rds-crear-bases.sh`), pasar `cleanfresh-ms` a `t3.large` y 20 GB, actualizar los servicios y el BFF (`KAFKA_ADMIN_SERVICE_URL`), y
-  verificarlo (`verificar-kafka.sh`, `verificar.sh`, el panel Admin con el login real). Todo se probó en local (Specs 044 a 046).
-- [ ] **Spec 044 (Kafka):** repetir en AWS `verificar.sh`, `verificar-flujo.sh` y `demo-notificaciones.sh` con Kafka encendido y apagado (en local ya se comprobó que RabbitMQ no cambia).
+- [x] **Spec 047 (Kafka en AWS) y migración de cuenta:** todo el entorno se recreó en la cuenta de Academy nueva y quedó verificado con `verificar-kafka.sh` (clúster y
+  `--solo-apps`), `mq/verificar-mq.sh` y `verificar.sh` (todos `Todo OK`); la API Gateway responde 401 sin token y 200 en el preflight. Falta anotar la evidencia de esta cuenta en `EP5/EVIDENCIA-EP5.md`.
+- [ ] **Migración de cuenta:** sin repetir todavía en esta cuenta: el login real de los 3 roles contra la API Gateway (Analítica y Auditoría del Admin), `mq/verificar-flujo.sh`, `demo-notificaciones.sh`,
+  la prueba con Kafka apagado (`KAFKA_ENABLED=false`) y la caída de un broker y el DLT desde Kafbat.
 - [ ] **Spec 033 (RabbitMQ):** falta probar el 403 de `/api/mq/**` con el rol Cliente (solo se probó Operador, y
   Admin con 200) y repetir en AWS la creación/eliminación de colas desde el administrador (se verificó contra el
   clúster local). La DLQ de `q.cmd.invoice` solo se probó en vivo en local.
 
 - [x] Conectar microservicios a **base de datos cloud** con entidades JPA y repositorios Spring Data — hecho en EP2 (Spec 029): `orders` y `catalog` sobre PostgreSQL en RDS, verificado en vivo
 - [x] Migración a Cognito probada en vivo (Fix 027) — login, interceptor y creación de pedidos por Cliente confirmados funcionando; se corrigieron 3 problemas reales en el proceso (typo de `.env`, jar del BFF desactualizado, mismatch `username`/email en "Tus pedidos") y se agregó validación de `scope` en `CognitoTokenValidator`
-- [ ] **Al terminar la evaluación:** liberar la Elastic IP `3.213.118.143` y apagar o eliminar las 3 EC2, la RDS y la API Gateway (cobran mientras existan)
+- [ ] **Al terminar la evaluación:** liberar las 4 Elastic IP (`54.234.252.2`, `184.73.111.61`, `3.214.166.58` y `3.220.33.167`), apagar o eliminar las 4 EC2, la RDS y la API Gateway (cobran mientras existan), y cambiar las claves de las cuentas de prueba o eliminar el User Pool (el repositorio es público)
 - [ ] El mapa `SUCURSAL_POR_OPERADOR` en `OrderService.java` (BFF) sigue con el valor viejo de Azure (`operador@cleanfreshchain.onmicrosoft.com`), así que no coincide con el `username` (UUID) del Operador de Cognito. No bloquea nada: el Operador filtra por su selector "Sucursal en turno" (`?sucursal=`), y el mapa solo es un respaldo
 - [x] Grupos de Cognito `Admin`/`Operador`/`Cliente` confirmados en vivo en EP2: el Admin ve Reportería/Auditoría y recibe 200 en `/api/reportes` y `/api/auditoria`; el Operador recibe 403 en ambas
 - [ ] **Seguridad:** `GET /api/orders` devuelve todas las órdenes a un Cliente; hoy es la pantalla la que filtra las suyas en el navegador. Debería filtrarse en el BFF por el `username` del token (como ya se hace con los avisos)

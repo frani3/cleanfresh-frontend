@@ -5,7 +5,7 @@ Dos composes, cada uno en su carpeta, como pide el caso (un compose por máquina
 | Carpeta | Qué levanta | Dónde corre |
 |---|---|---|
 | [`kafka/`](kafka/) | **Zookeeper de 3 nodos** (`zk1..3`) y **3 brokers** (`kafka1..3`), más `kafka-init`, que crea los tópicos | EC2 `cleanfresh-kafka` (y en local) |
-| [`kafka-ui/`](kafka-ui/) | **Kafka-UI**, para administrar brokers, tópicos y consumer groups desde el navegador | Misma EC2 (y en local) |
+| [`kafka-ui/`](kafka-ui/) | **Kafbat UI**, para administrar brokers, tópicos y consumer groups desde el navegador | Misma EC2 (y en local) |
 
 ## Levantar (local o en la EC2)
 
@@ -23,7 +23,7 @@ docker compose up -d            # http://localhost:8090  (en AWS: http://<IP-EC2
 | Qué | Puerto |
 |---|---|
 | Broker 1, 2 y 3 (los usan los microservicios) | `9092`, `9093`, `9094` |
-| Kafka-UI | `8090` |
+| Kafbat UI | `8090` |
 | Zookeeper | no se publica (solo dentro de la red de Docker) |
 
 Dentro de la red de Docker (`cleanfresh-kafka-net`, la comparten los dos composes) los brokers se llaman `kafka1:29092`, `kafka2:29092` y
@@ -52,7 +52,7 @@ docker compose exec -T kafka1 kafka-topics --bootstrap-server kafka1:29092 --des
 
 ## Cosas que hay que saber
 
-- **Memoria:** todo el clúster más Kafka-UI usa cerca de 1,8 GB (brokers ~375 MB, Zookeeper ~100 MB, Kafka-UI ~450 MB), con el heap limitado en
+- **Memoria:** todo el clúster más Kafbat UI usa cerca de 1,8 GB (brokers ~375 MB, Zookeeper ~100 MB, Kafbat UI ~450 MB), con el heap limitado en
   el compose.
 - **Tolerancia a fallos:** si se detiene un broker (`docker compose stop kafka2`), los tópicos siguen disponibles; los líderes pasan a
   los otros dos y, al volver, el broker se resincroniza. Con dos brokers caídos `acks=all` deja de aceptar escrituras (queda 1 réplica,

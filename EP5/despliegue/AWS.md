@@ -7,7 +7,7 @@ nueva para Kafka**, dos bases en la RDS y se actualizan las EC2 del BFF y de los
 BFF (EC2 #1) ──► microservicios (EC2 #2) ──► RDS (reportes_db, auditoria_db, ...)
                        │  orders ──produce──┐
                        │  reportes ◄─consume┤──► Kafka (EC2 cleanfresh-kafka: Zookeeper x3 + 3 brokers)
-                       │  auditoria ◄───────┘          └─ Kafka-UI (:8090, solo desde tu IP)
+                       │  auditoria ◄───────┘          └─ Kafbat UI (:8090, solo desde tu IP)
                        └─ RabbitMQ (EC2 cleanfresh-mq): sin cambios
 ```
 
@@ -16,7 +16,7 @@ Las IP públicas cambian cada vez que se apaga el laboratorio; en esta guía `<I
 ## 0. Antes de empezar
 
 - Laboratorio encendido, con el BFF, `cleanfresh-ms`, `cleanfresh-mq` y la RDS arriba.
-- La llave `key.pem` y tu IP pública (https://checkip.amazonaws.com) permitida por SSH en los grupos de seguridad (ver [`../demostraciones/KAFKA.md`](../demostraciones/KAFKA.md)).
+- La llave `labsuser.pem` y tu IP pública (https://checkip.amazonaws.com) permitida por SSH en los grupos de seguridad (ver [`../demostraciones/KAFKA.md`](../demostraciones/KAFKA.md)).
 - El repositorio `ms-cleanfresh-kafka-admin` publicado en GitHub (el compose de los microservicios lo clona y construye).
 
 ## 1. Consola de AWS
@@ -29,7 +29,7 @@ EC2 → Security Groups → *Create*: `cleanfresh-sg-kafka` (misma VPC que los d
 |---|---|---|
 | 9092–9094 (TCP) | `cleanfresh-sg-ms` | Los microservicios publican y consumen |
 | 22 (SSH) | tu IP | Administrar la EC2 |
-| 8090 (TCP) | tu IP | Kafka-UI |
+| 8090 (TCP) | tu IP | Kafbat UI |
 
 Zookeeper (2181) y el tráfico entre brokers no necesitan regla: corren en la misma EC2, dentro de la red de Docker.
 
@@ -48,7 +48,7 @@ EC2 → *Launch instance*: nombre **`cleanfresh-kafka`**, Amazon Linux 2023, **`
 ## 2. EC2 de Kafka
 
 ```bash
-ssh -i key.pem ec2-user@<IP-publica-kafka>
+ssh -i labsuser.pem ec2-user@<IP-publica-kafka>
 
 # Docker y Compose
 sudo dnf install -y docker git
@@ -74,7 +74,7 @@ cd ../kafka && ./verificar-kafka.sh       # debe terminar en "Todo OK"
 ```
 
 `KAFKA_ADVERTISED_HOST` es la dirección con la que **los clientes de fuera de Docker** (los microservicios de la otra EC2) llegan a los brokers: tiene que ser la IP **privada** de esta EC2. Dentro de Docker
-(Kafka-UI, `kafka-init`, entre brokers) se usan los nombres `kafka1:29092`, etc.
+(Kafbat UI, `kafka-init`, entre brokers) se usan los nombres `kafka1:29092`, etc.
 
 ## 3. RDS: bases de reportes y auditoría
 
@@ -125,11 +125,29 @@ API Gateway no cambia: la ruta `ANY /{proxy+}` ya envía `/api/kafka/**`, `/api/
 | Administrador y grupos de consumidores | EC2 de microservicios | `KAFKA_ADMIN_URL=http://localhost:8087 REPORTES_URL=http://localhost:8084 AUDITORIA_URL=http://localhost:8085 ./verificar-kafka.sh --solo-apps` |
 | RabbitMQ sigue igual (Kafka encendido) | EC2 de microservicios | `cd EP2/despliegue && ./verificar.sh` y `./demo-notificaciones.sh` |
 | RabbitMQ sigue igual (Kafka apagado) | EC2 de microservicios | con `KAFKA_ENABLED=false` en el `.env` y `docker compose up -d`, repetir lo anterior |
-| Todo de punta a punta | tu PC | `npm start`, entrar como Cliente, pedir un servicio, y como Admin ver la **Analítica** y la **Auditoría**; en Kafka-UI, los mensajes de `orders.events` y `audit.timeline` |
+| Todo de punta a punta | tu PC | `npm start`, entrar como Cliente, pedir un servicio, y como Admin ver la **Analítica** y la **Auditoría**; en Kafbat UI, los mensajes de `orders.events` y `audit.timeline` |
 
 ## 7. Al terminar la evaluación
 
-La EC2 `cleanfresh-kafka` cobra mientras exista: detenerla o eliminarla junto con las demás (ver "Costo real" en `CLAUDE.md`), y borrar el grupo `cleanfresh-sg-kafka` si se elimina.
+Las 4 EC2 cobran mientras existan: detenerlas o eliminarlas junto con la RDS y la API Gateway (ver "Costo real" en `CLAUDE.md`), **liberar las 4 Elastic IP** y borrar los grupos de seguridad si se eliminan.
+
+## 8. Migrar todo a otra cuenta de AWS (cuando se acaba el crédito)
+
+Se hizo en diciembre de 2026 con **AWS CLI** (`winget install -e --id Amazon.AWSCLI`; en AWS Academy: *AWS Details → AWS CLI* y pegar las tres claves en `%USERPROFILE%\.aws\credentials`, con la región `us-east-1`;
+el archivo se llama `credentials`, sin `.txt`). El orden, y por qué:
+
+1. **Cognito** (el resto depende de sus IDs): User Pool con inicio de sesión por correo (`--username-attributes email`), dominio, servidor de recursos `https://api.cleanfresh.com` con el scope `access_as_user`,
+   App Client público `cleanfresh-spa` (código + PKCE, callback `http://localhost:3000/`, logout `http://localhost:3000`), grupos `Admin`, `Operador` y `Cliente`, y los 3 usuarios. Para la pantalla moderna
+   de inicio de sesión: `update-user-pool-domain --managed-login-version 2` y `create-managed-login-branding --use-cognito-provided-values` (plan ESSENTIALS).
+2. **Grupos de seguridad** (`bff`, `ms`, `rds`, `mq`, `kafka`) con las reglas de `CLAUDE.md`, y la **RDS** `db.t3.micro` PostgreSQL 16 sin acceso público.
+3. **4 EC2** (Amazon Linux 2023 con la llave `vockey`; tipos en `CLAUDE.md`) y una **Elastic IP** para cada una. Docker y Compose con el bloque de la sección 2.
+4. Kafka y Kafbat (sección 2), RabbitMQ (`EP2/despliegue/mq/`, con su `.env` de usuario, clave y cookie), y las 5 bases con `rds-crear-bases.sh` (sección 3). Los servicios tardan **unos 90 segundos** en
+   arrancar: no verificar antes.
+5. **BFF** con su `bff.env` (valores de Cognito y las URL de los servicios por IP privada) y, al final, la **API Gateway** HTTP con un JWT Authorizer (audiencia = client id del App Client), la integración
+   `HTTP_PROXY` a `http://<Elastic IP del BFF>:8080/{proxy}`, la ruta `ANY /{proxy+}` con el authorizer, `OPTIONS /{proxy+}` sin él y el stage `$default` con despliegue automático.
+6. Actualizar el `.env` del frontend (Cognito y `REACT_APP_BFF_URL`), `CLAUDE.md` y verificar con `verificar-kafka.sh`, `mq/verificar-mq.sh`, `verificar.sh` y el login real.
+
+Los datos de la cuenta anterior (pedidos, avisos, mensajes de Kafka) no se migran. Las claves generadas (RDS, RabbitMQ, bases) quedan solo en la EC2 correspondiente o en un archivo local fuera del repo.
 
 ## Problemas frecuentes
 
