@@ -9,6 +9,20 @@ fueron apoyando una en otra. Asignatura **DSY1107 Cloud Native 1**, DuocUC. Trab
 | **EP2** | Mensajería de comandos | **RabbitMQ** en clúster de dos nodos, colas con DLQ, exchanges, administrador |
 | **EP5** | Eventos y analítica | **Apache Kafka** (3 brokers), reportes y auditoría en tiempo casi real, administrador |
 
+## Equivalencias con el caso (excepción autorizada por el profesor: todo en AWS)
+
+Por no poder usar los recursos de Azure, el profesor autorizó reemplazar cada uno por su equivalente en AWS. La lógica pedida por el caso se mantiene; cambia el proveedor.
+
+| El caso pide | Se usó | Dónde se ve |
+|---|---|---|
+| Azure AD / Entra External ID (tenant con usuarios) | **AWS Cognito**, User Pool `cleanfresh-users` con usuarios y grupos Admin, Operador y Cliente | Consola de Cognito → Users |
+| App Registration `Pedidos360` (clientId, redirectUri, authority) | **App Client** `cleanfresh-spa` (client id, callback `http://localhost:3000/`, authority = issuer del User Pool) | Cognito → App clients |
+| MSAL (Angular) con guards por rol | `oidc-client-ts` y `react-oidc-context` (React), con guards por rol leídos de `cognito:groups` | `src/authConfig.js` |
+| JWT Authorizer con issuer y audience de Azure | **API Gateway** HTTP API con JWT Authorizer de Cognito: issuer del User Pool y audiencia = client id | API Gateway → Authorizers |
+| `oauth2.resourceserver.jwt.issuer-uri` en Spring | Igual, con el issuer del User Pool, más validación de `token_use`, `client_id` y scope | BFF, `SecurityConfig` |
+| Base de datos Oracle (OCI) | **PostgreSQL en Amazon RDS**, una base y un usuario por servicio | Consola de RDS |
+| Despliegue en EC2 con Docker Compose | Igual: 4 EC2, un compose por máquina (apps, RabbitMQ, Kafka) | Consola de EC2 |
+
 ## Arquitectura final
 
 ```

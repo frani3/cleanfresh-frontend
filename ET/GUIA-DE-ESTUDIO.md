@@ -34,6 +34,10 @@ Los datos: **7 microservicios** Java (Spring Boot 4.1.1, Java 21) en contenedore
 
 Las cuentas de prueba están en [`CLAUDE.md`](../CLAUDE.md) (sección "Usuarios de prueba"), una por rol.
 
+**Importante para la defensa:** el caso del profesor habla de Azure AD, MSAL Angular y Oracle. El profesor autorizó una excepción: usar **solo recursos de AWS**, reemplazando cada recurso de Azure por su equivalente. La tabla
+de equivalencias está en el [resumen](RESUMEN-ET.md#equivalencias-con-el-caso-excepción-autorizada-por-el-profesor-todo-en-aws). Si te preguntan por qué Cognito y no Azure, esa es la respuesta: la lógica es la misma (IDaaS, tokens JWT
+firmados, roles en claims, validación de emisor y audiencia); solo cambia el proveedor.
+
 ---
 
 ## 1. EP1: Cognito y BFF
