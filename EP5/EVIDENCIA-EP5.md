@@ -327,5 +327,7 @@ y con `orders` sin errores de publicación. La primera ejecución falló en las 
 **API Gateway** (`https://ldu36ctp17.execute-api.us-east-1.amazonaws.com`): `GET /api/orders` sin token → 401; con un token falso → 401; `OPTIONS` con `Origin: http://localhost:3000` → 200 con
 `access-control-allow-origin: http://localhost:3000`.
 
-**Sin verificar todavía en esta cuenta:** el login real de los tres roles contra la API Gateway y el panel Admin (Analítica y Auditoría) con el token de Cognito, `mq/verificar-flujo.sh`, `demo-notificaciones.sh`, la prueba con
+**Frontend:** el autor confirmó que la aplicación (`npm start`) inicia sesión con el Hosted UI de Cognito de la cuenta nueva y funciona contra la API Gateway. No quedó registro del detalle por rol.
+
+**Sin verificar todavía en esta cuenta:** el recorrido por rol con captura (Analítica y Auditoría del Admin, y los 403 del Operador y del Cliente), `mq/verificar-flujo.sh`, `demo-notificaciones.sh`, la prueba con
 Kafka apagado (`KAFKA_ENABLED=false`), la caída de un broker y el DLT desde Kafbat, y el 403 de `/api/kafka/**` con los roles Operador y Cliente.

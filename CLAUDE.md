@@ -578,7 +578,7 @@ de tocar algo ya resuelto.
 
 - [x] **Spec 047 (Kafka en AWS) y migración de cuenta:** todo el entorno se recreó en la cuenta de Academy nueva y quedó verificado con `verificar-kafka.sh` (clúster y
   `--solo-apps`), `mq/verificar-mq.sh` y `verificar.sh` (todos `Todo OK`); la API Gateway responde 401 sin token y 200 en el preflight. Falta anotar la evidencia de esta cuenta en `EP5/EVIDENCIA-EP5.md`.
-- [ ] **Migración de cuenta:** sin repetir todavía en esta cuenta: el login real de los 3 roles contra la API Gateway (Analítica y Auditoría del Admin), `mq/verificar-flujo.sh`, `demo-notificaciones.sh`,
+- [ ] **Migración de cuenta:** el frontend ya inicia sesión y funciona contra la API Gateway nueva (confirmado por el autor); sin repetir todavía en esta cuenta: el recorrido por rol con captura (Analítica y Auditoría del Admin), `mq/verificar-flujo.sh`, `demo-notificaciones.sh`,
   la prueba con Kafka apagado (`KAFKA_ENABLED=false`) y la caída de un broker y el DLT desde Kafbat.
 - [ ] **Spec 033 (RabbitMQ):** falta probar el 403 de `/api/mq/**` con el rol Cliente (solo se probó Operador, y
   Admin con 200) y repetir en AWS la creación/eliminación de colas desde el administrador (se verificó contra el
