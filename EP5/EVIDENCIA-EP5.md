@@ -279,3 +279,53 @@ Todo OK
 funciona: `reportes_user` entra a `reportes_db` y a `auditoria_db` no (`permission denied for database`).
 
 **Compose de aplicaciones** (`EP2/despliegue/docker-compose.yml`, ahora con 7 servicios) validado con `docker compose config` usando las variables nuevas de `.env.example`.
+
+## 8. Despliegue en AWS en la cuenta de Academy nueva (Spec 047, diciembre de 2026)
+
+Al agotarse el crédito de la cuenta anterior, todo se recreó en otra cuenta de AWS Academy con AWS CLI (procedimiento en [`despliegue/AWS.md`](despliegue/AWS.md), sección 8). Cuatro EC2 (`bff`, `ms`, `mq` y `kafka`),
+cada una con su Elastic IP, una RDS PostgreSQL 16 con las 5 bases, el User Pool de Cognito y la API Gateway. Las salidas siguientes son las reales de esa cuenta.
+
+**`verificar-kafka.sh`** en la EC2 `cleanfresh-kafka` (Zookeeper ×3 y 3 brokers):
+
+```
+1) Zookeeper: 3 nodos, un líder y dos seguidores            OK   1 líder y 2 seguidores
+2) Brokers: 3 en el clúster                                  OK   3 brokers: kafka1=1 kafka2=2 kafka3=3
+3) Tópicos del sistema
+   OK   orders.events: 3 particiones, 3 réplicas, delete, retención 604800000 ms, min.insync.replicas=2
+   OK   audit.timeline: 3 particiones, 3 réplicas, compact,delete, retención 2592000000 ms, min.insync.replicas=2
+   OK   orders.events.reportes.DLT / orders.events.auditoria.DLT / audit.timeline.auditoria.DLT: 3 particiones, 3 réplicas, delete, 1209600000 ms
+4) Réplicas sincronizadas                                    OK   ninguna partición con réplicas sin sincronizar
+5) Envío y lectura con acks=all (tópico temporal)            OK   un mensaje publicado con acks=all se leyó de vuelta
+Todo OK
+```
+
+La primera ejecución marcó FALLO en `audit.timeline.auditoria.DLT` porque `kafka-init` aún no terminaba de crear los tópicos; repetida con `kafka-init` en `Exited (0)`, todo quedó en OK. La variante `--caida` (detener un broker)
+**no se repitió** en esta cuenta.
+
+**`verificar-kafka.sh --solo-apps`** en la EC2 `cleanfresh-ms`:
+
+```
+7) Administrador de Kafka (http://localhost:8087)
+   OK   GET /api/kafka/cluster ve los 3 brokers
+   OK   GET /api/kafka/topics lista los tópicos del sistema (5)
+   OK   POST /api/kafka/topologia/base es idempotente (200)
+8) Consumidores
+   OK   grupo reportes-kpis: Stable, lag 0
+   OK   grupo auditoria-registro: Stable, lag 0
+Todo OK
+```
+
+**`mq/verificar-mq.sh`** en la EC2 `cleanfresh-mq`: los dos nodos, los 6 espejos sincronizados, el enrutamiento por `cmd.direct` y `cmd.topic` y la redirección a las tres DLQ, todo en "Todo OK".
+
+**`verificar.sh`** en `cleanfresh-ms` (con Kafka y RabbitMQ encendidos), "Todo OK": los 7 servicios arriba; `reportes` y `auditoria` responden con datos de Kafka; las 5 bases en la RDS con el aislamiento por usuario
+(`orders_user` no entra a `catalog_db` ni a `notificaciones_db`, y viceversa); y el flujo por RabbitMQ con la orden ORD-0007: aviso al Operador, ticket de taller, `DESPACHADO`, aviso al Cliente, boleta `BOL-0007`, sin duplicados
+y con `orders` sin errores de publicación. La primera ejecución falló en las comprobaciones de HTTP porque los servicios tardan unos 90 segundos en arrancar (`Started ... in 88.469 seconds`); repetida después, todo en OK.
+
+**Kafbat UI** (`ghcr.io/kafbat/kafka-ui:v1.0.0`, reemplaza a Kafka-UI): el clúster `cleanfresh` aparece Online, con versión 3.6-IV2, 3 brokers, 6 tópicos (los 5 del sistema y `__consumer_offsets`) y 65 particiones
+(5 tópicos × 3 + 50 de `__consumer_offsets`). En `__consumer_offsets`: factor de replicación 3, 150 de 150 réplicas sincronizadas y URP 0.
+
+**API Gateway** (`https://ldu36ctp17.execute-api.us-east-1.amazonaws.com`): `GET /api/orders` sin token → 401; con un token falso → 401; `OPTIONS` con `Origin: http://localhost:3000` → 200 con
+`access-control-allow-origin: http://localhost:3000`.
+
+**Sin verificar todavía en esta cuenta:** el login real de los tres roles contra la API Gateway y el panel Admin (Analítica y Auditoría) con el token de Cognito, `mq/verificar-flujo.sh`, `demo-notificaciones.sh`, la prueba con
+Kafka apagado (`KAFKA_ENABLED=false`), la caída de un broker y el DLT desde Kafbat, y el 403 de `/api/kafka/**` con los roles Operador y Cliente.
