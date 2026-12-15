@@ -72,7 +72,7 @@ src/
 | [`EP2/README.md`](EP2/README.md) | **Índice de la entrega 2**: arquitectura, despliegue, operación, demostraciones de RabbitMQ, evidencia y specs |
 | [`EP5/README.md`](EP5/README.md) | **Índice de la entrega 5**: Kafka (Zookeeper, brokers, Kafka-UI), specs 044 en adelante y evidencia |
 | [`EP1/`](EP1/) | Entrega 1 (cerrada): specs 001–028, evidencia y explicaciones de Cognito y del BFF |
-| [`ET/`](ET/) | **Examen transversal**: [revisión de la pauta](ET/PAUTA-EFT.md), [resumen para el profesor](ET/RESUMEN-ET.md) y [guía de estudio](ET/GUIA-DE-ESTUDIO.md) con los conceptos de EP1, EP2 y EP5 |
+| [`ET/`](ET/) | **Examen transversal**: [lista de revisión](ET/CHECKLIST-REVISION.md), [revisión de la pauta](ET/PAUTA-EFT.md), [resumen para el profesor](ET/RESUMEN-ET.md) y [guía de estudio](ET/GUIA-DE-ESTUDIO.md) con los conceptos de EP1, EP2 y EP5 |
 
 Los cambios funcionales se documentan con Spec-Driven Development manual: cada spec o fix tiene sus Acceptance Criteria y su
 verificación, con una numeración única que continúa entre entregas (índices en [`EP1/specs/README.md`](EP1/specs/README.md) y
