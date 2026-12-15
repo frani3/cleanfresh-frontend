@@ -1,7 +1,7 @@
 ---
 id: 049
 type: spec
-status: approved
+status: implemented
 ---
 
 # Spec 049 — Frontend desplegado en la nube (nginx en EC2, detrás de la API Gateway)
@@ -46,4 +46,13 @@ El nginx queda expuesto en el puerto 80 de la IP del BFF, además de por la API 
 
 | # | AC | Estado |
 |---|---|---|
-| 1 a 7 | — | ⏳ Pendiente: se hace después del frontend de la Spec 048 |
+| 1 | `npm run build` sin errores | ✅ "Compiled successfully" con `CI=true` (las advertencias de lint cuentan como error) |
+| 2 | La dirección carga la aplicación y cualquier ruta devuelve `index.html` | ✅ `https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/` → 200, `/ruta/cualquiera` → 200, `/static/js/main.*.js` → 200 |
+| 3 | `/api/*` sigue funcionando | ✅ 401 sin token y con token falso, 401 en `/api/health`; preflight 200 desde la API Gateway y desde `localhost:3000`, 403 desde un origen no configurado |
+| 4 | Login y logout vuelven a esa dirección | ✅ El App Client de Cognito tiene el callback y el logout registrados; ⏳ falta hacer el login real desde el navegador |
+| 5 | Los tres roles funcionan desde esa dirección | ⏳ Falta con el login real |
+| 6 | `localhost:3000` sigue funcionando | ✅ (CORS de desarrollo, probado) |
+| 7 | Script y documentación | ✅ `EP2/despliegue/frontend-nube.ps1`; direcciones en `CLAUDE.md` |
+
+**Cambio sobre el diseño:** además de las rutas, el CORS del BFF tuvo que dejar de estar fijo en `http://localhost:3000`: un `POST` o `PUT` del navegador manda `Origin` aunque la página sea del mismo sitio, y el BFF (que ve otro `Host`) lo
+trataba como CORS ajeno y respondía 403. Ahora los orígenes salen de `CORS_ALLOWED_ORIGINS` (`CorsOrigenesTests`).

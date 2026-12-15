@@ -95,8 +95,9 @@ existe. El access token solo trae `username` (un UUID), no el correo.
 ## Despliegue en AWS (EP2, Spec 029)
 
 El entorno de EP1 (3 EC2 + API Gateway) dejó de existir al renovarse el
-laboratorio, y en EP2 se recreó con otra arquitectura. El frontend sigue en
-`localhost:3000` apuntando por `.env` a API Gateway. Detalle y verificación en
+laboratorio, y en EP2 se recreó con otra arquitectura. **El frontend está desplegado en la nube** (Spec 049): se abre en
+`https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/` (nginx en la EC2 del BFF, detrás de la API Gateway, que reparte por ruta);
+`localhost:3000` sigue sirviendo para desarrollo. Detalle y verificación en
 [`EP2/ARQUITECTURA.md`](EP2/ARQUITECTURA.md) y `EP2/EVIDENCIA-EP2.md`.
 
 | Recurso | Valor |
@@ -107,8 +108,12 @@ laboratorio, y en EP2 se recreó con otra arquitectura. El frontend sigue en
 | EC2 #3 `cleanfresh-mq` (`t3.medium`) | **Elastic IP `3.214.166.58`** (solo SSH y panel); IP privada `172.31.16.16` (la que usan los servicios). Clúster RabbitMQ de dos nodos con `docker compose` en `~/cleanfresh-frontend/EP2/despliegue/mq`: AMQP 5672 y 5673, panel y API de administración 15672 y 15673 (Spec 033). Reemplaza a SQS |
 | EC2 #4 `cleanfresh-kafka` (`t3.medium`, 20 GB) | **Elastic IP `3.220.33.167`** (SSH y Kafbat UI en `:8090`, solo desde la IP del autor); IP privada `172.31.16.117` (la que usan los servicios, puertos 9092–9094). Zookeeper ×3 y 3 brokers con `docker compose` en `EP5/despliegue/kafka`, y Kafbat UI en `EP5/despliegue/kafka-ui` (Spec 047) |
 | API Gateway (`cleanfresh-api`, HTTP API) | `https://ldu36ctp17.execute-api.us-east-1.amazonaws.com` |
-| Ruta `ANY /{proxy+}` | → BFF, con JWT Authorizer de Cognito (audience = client id) |
-| Ruta `OPTIONS /{proxy+}` | → BFF, sin authorizer (el preflight no manda token) |
+| Ruta `ANY /api/{proxy+}` | → BFF (`http://54.234.252.2:8080/api/{proxy}`), con JWT Authorizer de Cognito (audience = client id) |
+| Ruta `OPTIONS /api/{proxy+}` | → BFF, sin authorizer (el preflight no manda token) |
+| Rutas `GET /` y `GET /{proxy+}` | → nginx `:80` de la EC2 del BFF (el frontend: el `build` de React, cualquier ruta devuelve `index.html`), sin authorizer porque son archivos públicos. Las crea `EP2/despliegue/frontend-nube.ps1` |
+
+> **Por qué el frontend va por la API Gateway:** la cuenta de Academy no tiene permiso para CloudFront y un sitio de S3 solo sirve HTTP, que Cognito rechaza como URL de retorno (solo acepta `https` y `localhost`).
+> El grupo de seguridad del BFF abre el puerto 80 y el App Client de Cognito tiene registrada la dirección de la API Gateway como callback y logout, además de `localhost:3000`.
 
 **IPs al apagar el laboratorio:** las 4 EC2 tienen **Elastic IP**, así que sus IP públicas no
 cambian al apagar el laboratorio. La del BFF es la que importa: las integraciones `ANY` y
@@ -116,7 +121,7 @@ cambian al apagar el laboratorio. La del BFF es la que importa: las integracione
 por las IP privadas. Una Elastic IP sin asociar cobra: **liberar las 4 al terminar la evaluación**.
 Al reiniciar, los contenedores arrancan solos (`restart: unless-stopped`).
 
-Grupos de seguridad: `cleanfresh-sg-bff` (8080 público, 22 desde la IP del
+Grupos de seguridad: `cleanfresh-sg-bff` (8080 y 80 públicos: el 80 sirve el frontend, 22 desde la IP del
 autor), `cleanfresh-sg-ms` (8081–8087 solo desde `cleanfresh-sg-bff`; 22 desde la IP del autor), `cleanfresh-sg-rds` (5432 solo desde
 `cleanfresh-sg-ms`), `cleanfresh-sg-mq` (5672–5673 y 15672–15673 desde `cleanfresh-sg-ms`; panel y SSH desde la IP del
 autor) y `cleanfresh-sg-kafka` (9092–9094 desde `cleanfresh-sg-ms`; 22 y 8090 desde la IP del autor). **Si cambia la IP
@@ -154,6 +159,7 @@ REACT_APP_BFF_URL=https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/api
 COGNITO_ISSUER_URI=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eFGKMGDBh
 COGNITO_CLIENT_ID=4rh9n3es84q79dispnf8k7ggeo
 COGNITO_DOMAIN=https://cleanfresh-etzmc945.auth.us-east-1.amazoncognito.com   # opcional: nombre legible del cliente (Spec 032)
+CORS_ALLOWED_ORIGINS=http://localhost:3000,https://ldu36ctp17.execute-api.us-east-1.amazonaws.com   # orígenes del navegador (Spec 049); por defecto solo localhost:3000
 ```
 
 ---
@@ -344,8 +350,8 @@ Admin y una tarjeta de ancho completo para el Operador y el Cliente, con filtro 
 campanita del encabezado solo muestra el contador y lleva al módulo. El Admin lo ve en solo lectura, con el
 destinatario de cada aviso. Para marcar uno: `POST /api/notificaciones/{id}/leida` en el BFF (el destinatario
 sale del token; ajeno o inexistente = 404; Admin = 403) → `PUT /api/notificaciones/{id}/leida` en
-`notificaciones`. El cambio de estado de una orden se guarda en el backend (`PUT /api/orders/{numeroOrden}/estado`) y no se
-restringen los saltos de estado. **Actualización automática (Spec 035):** "Tus pedidos" del Cliente se consulta cada
+`notificaciones`. El cambio de estado de una orden se guarda en el backend (`PUT /api/orders/{numeroOrden}/estado`) y el
+**flujo es estricto** (Spec 048, ver "Reglas del caso" más abajo). **Actualización automática (Spec 035):** "Tus pedidos" del Cliente se consulta cada
 15 s y, tanto en el Cliente como en el Operador, al llegar un aviso nuevo se refrescan las órdenes (el Admin no: sus
 órdenes creadas a mano en pantalla se perderían). **Fecha y hora (Spec 036):** `orders` guarda el instante de creación de cada orden nueva (`fecha_hora`, devuelto como
 `fechaHora`; las anteriores no lo tienen y se muestran solo con la fecha). "Gestión de órdenes" (Operador) y
@@ -413,6 +419,17 @@ brokers** (`EP5/despliegue/kafka/`, con `kafka-init` que crea los tópicos) y **
 
 ### Estados de órdenes
 `CREADO → ACEPTADO → EN_PREPARACION → DESPACHADO → ENTREGADO / CANCELADO`
+
+### Reglas del caso (Specs 048 y 050)
+
+- **Flujo estricto:** solo se avanza en orden y se puede **cancelar hasta antes de despachar** (`CREADO`/`ACEPTADO`/`EN_PREPARACION` → `CANCELADO`); `ENTREGADO` y `CANCELADO` son finales. "No se puede despachar sin aceptar":
+  cualquier salto que no esté permitido responde **409** con su motivo. Repetir el estado actual es válido y no avisa de nuevo. Lo aplica `orders` (`OrderService.TRANSICIONES`) y la pantalla solo ofrece los siguientes válidos (`src/utils/orders.js`).
+- **Stock por sucursal (cupos):** cada servicio tiene cupos por sucursal (tabla `servicio_cupos` en `catalog_db`; 20 por defecto en las sucursales habilitadas). **Aceptar** una orden descuenta 1 (reserva atómica en `catalog`, que `orders`
+  llama por la red de Docker con `CATALOG_SERVICE_URL=http://catalog:8082`); sin cupos, 409; **cancelar** una orden que ya lo había descontado lo devuelve; si `catalog` no responde, 503 y la orden no cambia. Crear una orden no exige cupos.
+  El Admin fija los cupos (`PUT /api/catalog/{id}/stock`); el Operador y el Cliente los ven. `CATALOG_STOCK_ENABLED=false` apaga el control (desarrollo sin catálogo).
+- **CRUD de servicios (Admin):** `POST`, `PUT` y `DELETE /api/catalog` (por el BFF, solo Admin). El Operador solo marca la disponibilidad en su pantalla (Spec 021).
+- **Cuidado al repetir los scripts de verificación:** cada orden despachada consume un cupo para siempre; por eso `verificar.sh`, `mq/verificar-flujo.sh` y `demo-notificaciones.sh` reponen los cupos de prueba antes de empezar.
+  `EP2/despliegue/verificar-stock.sh` demuestra el descuento, el 409, la devolución y el 503.
 
 ---
 
@@ -580,6 +597,8 @@ de tocar algo ya resuelto.
 
 - [x] **Spec 047 (Kafka en AWS) y migración de cuenta:** todo el entorno se recreó en la cuenta de Academy nueva y quedó verificado con `verificar-kafka.sh` (clúster y
   `--solo-apps`), `mq/verificar-mq.sh` y `verificar.sh` (todos `Todo OK`); la API Gateway responde 401 sin token y 200 en el preflight. Falta anotar la evidencia de esta cuenta en `EP5/EVIDENCIA-EP5.md`.
+- [ ] **Specs 048, 049 y 050 (EFT):** implementadas y verificadas en AWS por HTTP y con los scripts (`verificar.sh`, `verificar-stock.sh` y `mq/verificar-flujo.sh` en "Todo OK"); falta **hacer el login real desde `https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/`**
+  con los tres roles y ver en el navegador los estados válidos, el stock y el CRUD de servicios (índice en [`ET/specs/README.md`](ET/specs/README.md)).
 - [ ] **Migración de cuenta:** el frontend ya inicia sesión y funciona contra la API Gateway nueva (confirmado por el autor); sin repetir todavía en esta cuenta: el recorrido por rol con captura (Analítica y Auditoría del Admin), `mq/verificar-flujo.sh`, `demo-notificaciones.sh`,
   la prueba con Kafka apagado (`KAFKA_ENABLED=false`) y la caída de un broker y el DLT desde Kafbat.
 - [ ] **Spec 033 (RabbitMQ):** falta probar el 403 de `/api/mq/**` con el rol Cliente (solo se probó Operador, y

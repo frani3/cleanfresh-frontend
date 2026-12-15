@@ -57,6 +57,9 @@ r=$(psql_en "${NOTIFICACIONES_DB_USER:-x}" "${NOTIFICACIONES_DB_PASSWORD:-x}" "$
 sin_acceso "$r" && ok "notificaciones_user NO puede entrar a orders_db" || fallo "notificaciones_user entró a orders_db: $r"
 
 echo "5) Comandos por RabbitMQ: aviso al Operador/Cliente, ticket de taller y boleta"
+# Spec 048: cada orden aceptada descuenta un cupo del catálogo. Para poder repetir este script sin agotar el stock de las pruebas, se repone antes de empezar.
+reponer() { for id in "$@"; do curl -s -o /dev/null -X PUT "${CATALOG_URL:-localhost:8082}/api/catalog/$id/stock" -H 'Content-Type: application/json' -d '{"sucursal":"Providencia","cupos":20}'; done; }
+reponer 3   # Planchado
 marca="Verificacion-$(date +%H%M%S)"
 resp=$(curl -s -X POST localhost:8081/api/orders -H 'Content-Type: application/json' \
   -d "{\"cliente\":\"$marca\",\"servicio\":\"Planchado\",\"total\":9500,\"sucursal\":\"Providencia\"}")
@@ -90,8 +93,8 @@ else
   cod=$(estado ACEPTADO)
   [ "$cod" = "409" ] && ok "tampoco se puede retroceder una orden despachada (HTTP 409)" || fallo "retroceder respondió HTTP $cod (se esperaba 409)"
 
-  if esperar "curl -s 'localhost:8083/api/notificaciones?cliente=$marca' | grep -q 'Tu pedido $num[^\"]*est.. listo'"; then
-    ok "aviso al Cliente: $(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o "\"mensaje\":\"Tu pedido $num[^\"]*est.. listo[^\"]*" | sed 's/"mensaje":"//' | head -1)"
+  if esperar "curl -s 'localhost:8083/api/notificaciones?cliente=$marca' | grep -q 'Tu pedido $num[^\"]*est[^ ]* listo'"; then
+    ok "aviso al Cliente: $(curl -s "localhost:8083/api/notificaciones?cliente=$marca" | grep -o "\"mensaje\":\"Tu pedido $num[^\"]*est[^ ]* listo[^\"]*" | sed 's/"mensaje":"//' | head -1)"
   else
     fallo "no apareció el aviso de pedido listo para $marca"
   fi

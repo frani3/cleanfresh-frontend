@@ -74,10 +74,22 @@ Cuatro máquinas EC2 (BFF, microservicios, RabbitMQ y Kafka), cada una con su `d
 3. `orders` guarda la orden en PostgreSQL y, **ya confirmada la transacción**, publica: comandos en RabbitMQ (aviso a la sucursal, ticket de taller) (**EP2**) y eventos en Kafka (`OrderCreated` y su registro de auditoría) (**EP5**).
 4. `notificaciones` avisa al Operador; `reportes` actualiza los KPIs y `auditoria` guarda la trazabilidad; el Admin lo ve en su panel (**EP2** y **EP5**).
 
+
+## Ajustes por la pauta del EFT (Specs 048 a 050)
+
+Al revisar la pauta del examen contra el sistema se cerraron tres diferencias, ya desplegadas en AWS y verificadas con scripts:
+
+- **Flujo de estados estricto** ("no se puede despachar sin aceptar"): solo se avanza en orden y se puede cancelar hasta antes de despachar; cualquier otro salto responde 409 con su motivo.
+- **Stock por sucursal** ("el stock decrece al aceptar un pedido"): cada servicio tiene cupos por sucursal; aceptar descuenta uno (reserva atómica en `catalog`), cancelar una orden aceptada lo devuelve, sin cupos no se acepta (409) y si el catálogo no responde, 503.
+  El Admin edita los cupos y el CRUD de servicios se guarda de verdad en el backend.
+- **Frontend desplegado en la nube:** la aplicación se abre en `https://ldu36ctp17.execute-api.us-east-1.amazonaws.com/` (nginx en la EC2 del BFF, detrás de la misma API Gateway). La cuenta de Academy no permite CloudFront, y Cognito solo acepta
+  URL de retorno `https`, así que la API Gateway reparte por ruta: `/api/*` al BFF con el JWT Authorizer y el resto a la aplicación.
+
 ## Estado de verificación
 
 - **EP1 y EP2:** verificados en vivo en AWS (evidencia en `EP1/EVIDENCIA-EP1.md` y `EP2/EVIDENCIA-EP2.md`).
 - **EP5:** verificado completo en local (`EP5/EVIDENCIA-EP5.md`, secciones 1 a 7). En AWS, tras recrear el entorno en una cuenta nueva, se verificaron el clúster, el administrador, los consumer groups (lag 0), RabbitMQ y el flujo completo de un pedido; **quedan sin repetir en AWS** la caída de un broker y el DLT desde Kafbat (ambos comprobados en local).
+- **Specs 048 a 050 (EFT):** backend verificado en AWS con `verificar.sh`, `verificar-stock.sh` y `mq/verificar-flujo.sh` ("Todo OK"); la aplicación responde por HTTPS en la dirección de la API Gateway. **Falta el recorrido en el navegador con el login real de los tres roles.**
 - **Limitaciones conocidas** (se explican con honestidad en la guía de estudio): los dos nodos de RabbitMQ y los tres brokers de Kafka corren en una misma EC2 cada uno (no son máquinas distintas), y los eventos que Kafka no recibe mientras está caído no se reenvían después (un patrón *outbox* lo resolvería).
 
 ## Dónde está cada cosa

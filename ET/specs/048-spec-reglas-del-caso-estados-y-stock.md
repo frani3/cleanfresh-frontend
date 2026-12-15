@@ -1,7 +1,7 @@
 ---
 id: 048
 type: spec
-status: draft
+status: implemented
 ---
 
 # Spec 048 — Reglas del caso: flujo de estados estricto y stock por sucursal
@@ -64,4 +64,15 @@ Repetir el estado actual sigue siendo una operación sin efecto (200, sin aviso 
 
 | # | AC | Estado |
 |---|---|---|
-| 1 a 13 | — | ⏳ Pendiente de aprobación del plan |
+| 1 a 3 | Flujo de estados estricto en `orders` | ✅ `OrderStockTests` prueba las 30 combinaciones de estados (solo pasan las 9 del flujo); verificado en AWS: `verificar.sh` ("no se puede despachar una orden que no se aceptó", HTTP 409) |
+| 4 | El BFF reenvía 409 y 503 con su motivo | ✅ `CatalogAdminRoutesTests`; en AWS el motivo llega en el cuerpo ("Sin cupos de Planchado en Providencia") |
+| 5 y 6 | Cupos en `catalog` y `PUT /stock` solo Admin | ✅ `CatalogCuposTests`, `CatalogAdminRoutesTests`; en la RDS los cupos se completaron solos al arrancar (20 en sucursales habilitadas, 0 en las no habilitadas) |
+| 7 a 10 | Descuento al aceptar, 409 sin cupos, devolución al cancelar y 503 | ✅ `verificar-stock.sh` en AWS, "Todo OK": 10 → 9 al aceptar, repetir no descuenta dos veces, 409 sin cupos, cancelar devuelve, catálogo detenido → 503 y la orden sigue CREADO |
+| 8 | Dos aceptaciones simultáneas con un cupo | 🟡 La reserva es un `UPDATE ... WHERE cupos > 0` atómico (así lo garantiza la base); no se probó con peticiones realmente en paralelo |
+| 11 | Pantalla: estados válidos, cupos y edición del Admin | ⏳ Falta verlo en el navegador con el login real (compila sin advertencias; `utils/orders.test.js` y `utils/catalog.test.js`) |
+| 12 | Avisos y eventos sin cambios | ✅ Las pruebas de los publicadores de RabbitMQ y Kafka siguen en verde; `verificar.sh` y `mq/verificar-flujo.sh` en "Todo OK" |
+| 13 | Pruebas y scripts | ✅ `orders` 82, `catalog` 17, BFF 108, frontend 59; `verificar.sh`, `verificar-stock.sh` y `mq/verificar-flujo.sh` en "Todo OK" en AWS. `demo-notificaciones.sh` no se repitió |
+
+**Cambios sobre el plan original:** (1) cada orden recuerda si reservó un cupo (`stock_reservado`), porque las órdenes de ejemplo ya vienen `ACEPTADO` sin haberlo descontado y al cancelarlas inventarían stock; (2) si `catalog` no responde al
+**cancelar**, también se responde 503, para no dejar el stock descuadrado; (3) un servicio que no existe en el catálogo de esa sucursal no se puede aceptar (409); (4) los scripts de verificación reponen los cupos de prueba antes de empezar,
+porque cada orden despachada consume uno para siempre.

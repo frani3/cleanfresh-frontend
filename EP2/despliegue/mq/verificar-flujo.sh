@@ -48,6 +48,9 @@ publicar_crudo() { # exchange clave cuerpo-json-ya-escapado
 }
 escapar() { sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
+# Spec 048: cada orden aceptada descuenta un cupo del catálogo. Para poder repetir este script sin agotar el stock de las pruebas, se repone antes de empezar.
+reponer() { for id in "$@"; do curl -s -o /dev/null -X PUT "${CATALOG_URL:-localhost:8082}/api/catalog/$id/stock" -H 'Content-Type: application/json' -d '{"sucursal":"Providencia","cupos":20}'; done; }
+reponer 3 5   # Planchado y Servicio exprés
 titulo "1) Orden normal (Planchado, Providencia): cmd.direct"
 N1=$(crear_orden "Planchado" "Providencia" "cli-flujo-1")
 [ -n "$N1" ] && ok "orden creada: $N1" || fallo "no se creó la orden"

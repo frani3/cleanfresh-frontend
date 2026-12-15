@@ -98,6 +98,9 @@ colas
 info "En la consola: Queues -> q.cmd.email -> Consumers, y la pestaña Connections."
 pausa
 
+# Spec 048: cada orden aceptada descuenta un cupo del catálogo. Para poder repetir este script sin agotar el stock de las pruebas, se repone antes de empezar.
+reponer() { for id in "$@"; do curl -s -o /dev/null -X PUT "${CATALOG_URL:-localhost:8082}/api/catalog/$id/stock" -H 'Content-Type: application/json' -d '{"sucursal":"Providencia","cupos":20}'; done; }
+reponer 2 3   # Lavado en seco y Planchado
 paso "Cliente -> Operador: el cliente solicita un servicio y el Operador recibe el aviso"
 N1=$(crear_orden "Planchado")
 [ -n "$N1" ] && ok "el cliente $CLIENTE solicitó un servicio: $N1 creada" || fallo "no se creó la orden"
