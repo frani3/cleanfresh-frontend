@@ -134,6 +134,8 @@ llaves SSH son ahora `labsuser.pem` (la llave `vockey` de Academy). Los datos de
 **CORS**: lo resuelve el propio BFF; no se configura CORS en API Gateway (si se
 activa, pisa los headers del BFF y rompe el preflight).
 
+**Después de reiniciar el laboratorio:** el segundo nodo de RabbitMQ (`rabbit2`) puede arrancar sin unirse al clúster (el contenedor sale `healthy`, pero `cluster_status` solo ve `rabbit1` y las colas pierden su espejo). Se arregla con `docker compose restart rabbit2` en la EC2 de RabbitMQ; comprobarlo en el panel (Overview: 2 nodos) antes de una demostración. `mq/verificar-mq.sh` se corre con `notificaciones` apagado (si no, el consumidor se lleva los mensajes de prueba).
+
 **Operación:** el swap de la EC2 #2 es persistente (`/etc/fstab`). Con
 `t3.small` los 5 servicios Java dejaron la máquina sin responder tras un
 reinicio; por eso es `t3.medium`.
@@ -576,7 +578,7 @@ automáticamente y el segundo es la portada del repo):
 - **`EP5/`** — entrega 5 (en curso): **Kafka** para eventos y analítica, además de RabbitMQ (comandos). Índice en
   [`EP5/README.md`](EP5/README.md): `despliegue/kafka/` (Zookeeper ×3 + brokers ×3), `despliegue/kafka-ui/`, `specs/` (044 en adelante)
   y `EVIDENCIA-EP5.md`. Toda documentación nueva de Kafka va acá.
-- **`ET/`** — examen transversal: [`RESUMEN-ET.md`](ET/RESUMEN-ET.md) (resumen de EP1, EP2 y EP5 para el profesor) y
+- **`ET/`** — examen transversal: [`PAUTA-EFT.md`](ET/PAUTA-EFT.md) (los 26 indicadores de la pauta contra el proyecto, con evidencia y qué mostrar), [`RESUMEN-ET.md`](ET/RESUMEN-ET.md) (resumen de EP1, EP2 y EP5 para el profesor) y
   [`GUIA-DE-ESTUDIO.md`](ET/GUIA-DE-ESTUDIO.md) (conceptos, demostraciones y preguntas de práctica para quien presenta).
 
 **Reglas de la documentación (Spec 043):** los datos que cambian (IP, recursos) se escriben una sola vez, en este

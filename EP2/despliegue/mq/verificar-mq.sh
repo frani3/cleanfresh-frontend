@@ -2,6 +2,8 @@
 # Verifica el clúster RabbitMQ y la topología del enunciado usando la API de administración:
 # nodos, exchanges/colas/bindings, enrutamiento de cmd.direct y cmd.topic, y la redirección de un
 # mensaje rechazado a su DLQ por cmd.dead.dlx.
+# IMPORTANTE: con notificaciones encendido los mensajes de prueba se los lleva su consumidor y las comprobaciones de enrutamiento fallan;
+# detenerlo antes (docker compose stop notificaciones) y volver a encenderlo después.
 # Uso (en la carpeta mq/, con el .env): ./verificar-mq.sh        MQ_API=http://host:15672 para otro host
 # Usa mensajes de prueba y vacía las colas al empezar y al terminar (no usar con tráfico real).
 set -u
