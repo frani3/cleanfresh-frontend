@@ -559,6 +559,8 @@ automáticamente y el segundo es la portada del repo):
 - **`EP5/`** — entrega 5 (en curso): **Kafka** para eventos y analítica, además de RabbitMQ (comandos). Índice en
   [`EP5/README.md`](EP5/README.md): `despliegue/kafka/` (Zookeeper ×3 + brokers ×3), `despliegue/kafka-ui/`, `specs/` (044 en adelante)
   y `EVIDENCIA-EP5.md`. Toda documentación nueva de Kafka va acá.
+- **`ET/`** — examen transversal: [`RESUMEN-ET.md`](ET/RESUMEN-ET.md) (resumen de EP1, EP2 y EP5 para el profesor) y
+  [`GUIA-DE-ESTUDIO.md`](ET/GUIA-DE-ESTUDIO.md) (conceptos, demostraciones y preguntas de práctica para quien presenta).
 
 **Reglas de la documentación (Spec 043):** los datos que cambian (IP, recursos) se escriben una sola vez, en este
 archivo, y los demás documentos lo enlazan; ningún archivo del repo lleva contraseñas ni tokens; los otros 7 repos
