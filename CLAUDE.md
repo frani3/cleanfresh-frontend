@@ -430,6 +430,7 @@ brokers** (`EP5/despliegue/kafka/`, con `kafka-init` que crea los tópicos) y **
   llama por la red de Docker con `CATALOG_SERVICE_URL=http://catalog:8082`); sin cupos, 409; **cancelar** una orden que ya lo había descontado lo devuelve; si `catalog` no responde, 503 y la orden no cambia. Crear una orden no exige cupos.
   El Admin fija los cupos (`PUT /api/catalog/{id}/stock`); el Operador y el Cliente los ven. `CATALOG_STOCK_ENABLED=false` apaga el control (desarrollo sin catálogo).
 - **CRUD de servicios (Admin):** `POST`, `PUT` y `DELETE /api/catalog` (por el BFF, solo Admin). El Operador solo marca la disponibilidad en su pantalla (Spec 021).
+- **Rutas del caso (Spec 051):** el BFF acepta además las de ejemplo del caso del profesor: `PUT /api/orders/{id}/status` (`{"status"}`), `GET /api/orders?status=&from=&to=`, `/api/catalog/products`, `/api/report/kpis` y `top-products`, y `/api/audit`. Mismos permisos que las propias.
 - **Cuidado al repetir los scripts de verificación:** cada orden despachada consume un cupo para siempre; por eso `verificar.sh`, `mq/verificar-flujo.sh` y `demo-notificaciones.sh` reponen los cupos de prueba antes de empezar.
   `EP2/despliegue/verificar-stock.sh` demuestra el descuento, el 409, la devolución y el 503.
 
