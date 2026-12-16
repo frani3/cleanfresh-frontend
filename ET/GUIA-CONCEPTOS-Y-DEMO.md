@@ -364,7 +364,7 @@ kafka-ui:
 
 # PARTE 2 — GUÍA PRÁCTICA (copiar y pegar)
 
-> **Estado de verificación de esta parte (léelo antes de usarla).** Los comandos están armados con las mismas llamadas de los scripts que **sí se ejecutaron con éxito** en AWS (`verificar.sh`, `verificar-stock.sh`, `mq/verificar-flujo.sh`, `verificar-kafka.sh`): la API de RabbitMQ con `curl`, los endpoints de `orders` y `notificaciones`, y los `kafka-topics`, `kafka-console-producer` y `kafka-console-consumer`. **Pero estos bloques, tal como están escritos aquí, no se pudieron ejecutar de punta a punta**: el laboratorio de AWS se apagó antes de poder probarlos. **Pruébalos una vez, completos, con el laboratorio encendido y antes de presentar**; si algún comando falla, avísame con el mensaje de error y lo corrijo. En particular conviene comprobar: el filtro de `rabbitmqctl list_bindings`, el formato de salida del consumidor de Kafka y el ejemplo opcional del broker caído (11.6).
+> **Estado de verificación:** los ejemplos 10.1 a 10.4 (RabbitMQ) y 11.1 a 11.6 (Kafka, incluido el broker caído) se ejecutaron en AWS tal como están escritos (16-12-2026) y funcionan. Sin probar de punta a punta: 10.5 (apagar `rabbit1`), la conexión por túnel SSH a las dos interfaces web y los comandos de la sección 7. Si algo falla, copia el mensaje de error. Cada vez que se reinicia el laboratorio conviene repetir el recorrido una vez antes de presentar.
 
 Convenciones: los bloques de código se pegan **tal cual**. Cada paso dice **en qué máquina** se ejecuta y **qué decir**. Para conectarse a una máquina (PowerShell, en tu PC):
 
@@ -495,6 +495,7 @@ done; sleep 3
 curl -s "localhost:8083/api/notificaciones?cliente=demo-profe" | grep -o "\"mensaje\":\"Tu pedido $N[^\"]*"
 curl -s localhost:8083/api/boletas | grep -o "\"numeroBoleta\":\"[^\"]*\",\"numeroOrden\":\"$N\""
 ```
+> **Ojo con la salida del paso 4:** el Cliente ve **un aviso por cada cambio de estado** (aceptado, en preparación y listo), así que el `grep` imprime tres líneas `Tu pedido …`, no una; la boleta aparece solo al despachar.
 **Qué decir:** "`orders` guardó la orden y publicó comandos en RabbitMQ; `notificaciones` los consumió: un aviso al operador y un ticket al crear; y al despachar, un aviso al cliente y una boleta. `orders` no esperó a nadie. (Cada orden aceptada descuenta un cupo de stock.)" Guarda el número `$N` para el ejemplo de Kafka.
 
 ### 10.3 Ejemplo 2 — direct vs topic: dónde cae cada mensaje — terminal MS
@@ -596,6 +597,10 @@ Limpiar:
 $K kafka-topics --bootstrap-server $B --delete --topic demo.eventos
 ```
 
+> **Mensaje que verás:** al final de cada `kafka-console-consumer --timeout-ms` aparece `ERROR Error processing message … TimeoutException … Processed a total of N messages`. Es normal: solo significa que no llegaron más eventos en ese tiempo.
+>
+> **Actor en auditoría:** al cambiar estados llamando directo a `orders` (como en 10.2) el actor sale `desconocido`; por la aplicación real el BFF manda el `username` del token en `X-Actor`.
+
 ### 11.3 Ejemplo 2 — un pedido real genera su evento
 Usa el número de orden del ejemplo 1 de RabbitMQ (reemplaza `ORD-0030`):
 ```bash
@@ -622,6 +627,8 @@ sleep 10
 $K kafka-console-consumer --bootstrap-server $B --topic orders.events.reportes.DLT --from-beginning --timeout-ms 8000 \
   --property print.key=true --property print.headers=true | cut -c1-400
 ```
+> La salida es larga (trae el *stacktrace* del error). Para ver solo lo importante, agrega `| grep -a -o 'kafka_dlt-original-topic[^,]*\|kafka_dlt-original-consumer-group[^,	]*'` en vez del `cut`.
+
 **Qué decir:** "Publiqué un evento que no es JSON. `reportes` y `auditoria` no pueden procesarlo y, como reintentar no lo arregla, **cada uno lo manda a su DLT** con el mensaje original y las cabeceras del error (`kafka_dlt-exception-…`, `kafka_dlt-original-topic`, partición y offset). Los pedidos siguientes se procesaron con normalidad." En Kafbat: Topics → `orders.events.reportes.DLT` → Messages. *(El mensaje queda en el DLT 14 días y el administrador de Kafka mostrará una alerta; es esperable.)*
 
 ### 11.6 (Opcional) Ejemplo 4 — cae un broker y el sistema sigue
