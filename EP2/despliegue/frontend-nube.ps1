@@ -1,4 +1,4 @@
-<#
+﻿<#
   Publica el frontend en AWS (Spec 049) y lo deja detrás de la misma API Gateway que ya sirve la API.
 
   Por qué así: la cuenta de AWS Academy no tiene CloudFront y S3 solo sirve HTTP, que Cognito rechaza como URL de retorno.

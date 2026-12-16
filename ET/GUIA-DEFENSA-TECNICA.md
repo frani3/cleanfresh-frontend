@@ -1,16 +1,17 @@
 # Guía técnica para la defensa del EFT
 
-Cómo funciona, cómo se crea y cómo explicar en lenguaje técnico cada indicador de la pauta de la **presentación** (la defensa, 80 % del EFT). La pauta dice "crear" y "mostrar la creación"; esta guía explica **cómo se hace cada cosa**, con los comandos y la consola reales, y **cómo está hecha en este proyecto**, para que puedas explicarla y mostrar el resultado sin construirlo en cámara.
+Cómo funciona, cómo se crea y cómo explicar en lenguaje técnico cada indicador de la pauta de la **presentación** (la defensa, 80 % del EFT; ahora **presencial**, ver la sección 0). La pauta dice "crear" y "mostrar la creación"; esta guía explica **cómo se hace cada cosa**, con los comandos y la consola reales, y **cómo está hecha en este proyecto**, para que puedas explicarla y mostrar el resultado sin construirlo en cámara.
 
 Complementa a [`PAUTA-EFT.md`](PAUTA-EFT.md) (estado de cada indicador) y [`CHECKLIST-REVISION.md`](CHECKLIST-REVISION.md) (qué revisar antes). Los valores concretos (IP, IDs, cuentas) están en [`../CLAUDE.md`](../CLAUDE.md).
 
 ## 0. Lo que pide la presentación
 
-- **Formato:** video **individual de 5 a 10 minutos**, con orden e hilo conductor y lenguaje técnico. Además, el docente puede hacer preguntas: hay que poder justificar el diseño y las tecnologías.
-- **Se evalúa lo que se muestra en la nube**, no el código: por eso cada punto de esta guía termina en "qué mostrar".
+- **Formato (actualizado por el profesor): presentación presencial y grupal.** Cada grupo debe **demostrar la completitud del encargo** y **saber explicar los distintos elementos de la solución**, y se hacen **preguntas aleatorias a cada integrante**. La pauta escrita hablaba de un video individual de 5 a 10 minutos; ya no aplica. **Confirma con el profesor la duración** que tendrá cada grupo.
+- **Consecuencia para dos personas:** como la pregunta puede caerle a cualquiera y sobre cualquier bloque, **los dos tienen que dominar todo**, aunque se repartan quién muestra qué (ver "Cómo repartirse la presentación"). Un integrante que solo sabe su mitad pierde puntos cuando le toca la otra.
+- **Se evalúa lo que se muestra en la nube**, no el código: por eso cada punto de esta guía termina en "qué mostrar". Y se evalúa la **completitud del encargo**: tener a mano los repositorios, los `docker-compose.yml` y las pruebas (ver "Completitud del encargo").
 - **Excepción autorizada:** todo en AWS, cada recurso de Azure por su equivalente (tabla en [`RESUMEN-ET.md`](RESUMEN-ET.md)). Los nombres: *API Manager* = Amazon API Gateway; *tenant* = Cognito User Pool; *App Registration* = App Client; *Kafka-ui* = Kafbat UI (su continuación).
 
-### Peso de cada indicador (para repartir el tiempo del video)
+### Peso de cada indicador (para decidir qué ensayar más y cómo repartir el tiempo)
 
 | # | Indicador | Peso | Bloque | Tiempo sugerido |
 |---|---|---|---|---|
@@ -30,9 +31,9 @@ Complementa a [`PAUTA-EFT.md`](PAUTA-EFT.md) (estado de cada indicador) y [`CHEC
 | 14 | Kafka-UI con Docker Compose, administrando brokers y tópicos | 6 % | E | 0:45 |
 | | **Total** | 100 % | | **≈ 10 min** |
 
-Los de mayor peso son el **login OAuth/OIDC (11 %)**, la **validación de JWT (10 %)** y las rutas, la exposición, el despliegue y los tópicos de Kafka (9 % cada uno). Si el video se acerca a los 10 minutos, recorta los de 2 %, 5 % y 6 %, no estos.
+Los de mayor peso son el **login OAuth/OIDC (11 %)**, la **validación de JWT (10 %)** y las rutas, la exposición, el despliegue y los tópicos de Kafka (9 % cada uno). Si el tiempo se acorta, recorta los de 2 %, 5 % y 6 %, no estos. (La columna de tiempo supone ≈10 minutos; ajústala a lo que diga el profesor.)
 
-### Guion sugerido del video (hilo conductor: "el recorrido de un pedido")
+### Orden sugerido de la demostración (hilo conductor: "el recorrido de un pedido")
 
 1. **Qué es el sistema** (15 s): lavandería, 4 EC2, RDS, API Gateway, Cognito; el pedido atraviesa IDaaS → API Manager → BFF → microservicios → RabbitMQ y Kafka.
 2. **Bloque B → A (3 min):** login en la aplicación (OAuth/OIDC, JWT) → consola de Cognito (tenant y usuarios) → consola de API Gateway (instancia, rutas, authorizer) → prueba 401/200.
@@ -41,7 +42,34 @@ Los de mayor peso son el **login OAuth/OIDC (11 %)**, la **validación de JWT (1
 5. **Bloque E (1:30):** Kafbat: brokers, dos tópicos 3/3 y consumers.
 6. **Cierre (15 s):** el pedido que hice al inicio aparece en la analítica (Kafka) y en el aviso (RabbitMQ).
 
-**No mostrar en pantalla:** claves (`.env`, el archivo de la RDS, el `.pem`) ni un token completo.
+**No mostrar en el proyector:** claves (`.env`, el archivo de la RDS, el `.pem`) ni un token completo.
+
+### Cómo repartirse la presentación (los dos deben saberlo todo)
+
+Una división natural, pensando en que cada uno muestra lo que mejor domina pero **el otro puede ser interrogado sobre eso**:
+
+| Quién muestra | Bloques | Por qué |
+|---|---|---|
+| Integrante 1 | Visión general, **B y A** (Cognito y API Manager), **C** (despliegue) | Es el hilo de la seguridad y la entrada del pedido |
+| Integrante 2 | **D** (RabbitMQ) y **E** (Kafka), y el cierre | Es la mensajería: comandos y eventos |
+
+Reglas para la ronda de preguntas aleatorias:
+- **Responde quien recibe la pregunta**, aunque no haya sido quien mostró ese bloque. El compañero solo completa si se lo piden.
+- Si no sabes algo, **di lo que sí sabes y dónde está** ("esto lo configuramos con una política `ha-all`; ahora no recuerdo el parámetro exacto, pero está en el compose"). Es mejor que improvisar.
+- Antes de presentar, háganse **preguntas cruzadas**: cada uno lee en voz alta las "posibles preguntas" de los bloques que menos domina y el otro verifica la respuesta.
+
+### Completitud del encargo (lo que hay que tener a mano)
+
+El encargo es grupal y se evalúa que **esté completo**. Ten abiertas estas pestañas y sabe explicar cada una:
+
+| Qué | Dónde | Qué decir |
+|---|---|---|
+| Los 9 repositorios | GitHub `frani3` (lista en `CLAUDE.md`) | Un servicio por repositorio: BFF, `orders`, `catalog`, `notificaciones`, `reportes`, `auditoria`, `mq-admin`, `kafka-admin` y el frontend con la documentación y los compose |
+| Un compose por máquina | `EP2/despliegue/docker-compose.yml` (apps), `EP2/despliegue/mq/` (RabbitMQ), `EP5/despliegue/kafka/` y `kafka-ui/` (Kafka) | Cada VM corre su propio compose, como pide el caso |
+| Pruebas | `mvnw test` en cualquier servicio, o los reportes: 430 pruebas en 8 servicios | Backend que compila y responde a las pruebas |
+| OpenAPI (Swagger) por servicio | `/swagger-ui.html` de cada servicio (no está expuesto a Internet: se ve con un túnel SSH, por ejemplo `ssh -L 8081:localhost:8081 …` y luego `http://localhost:8081/swagger-ui.html`) | Requisito técnico obligatorio del caso |
+| Scripts de verificación | `EP2/despliegue/verificar.sh`, `verificar-stock.sh`, `mq/verificar-flujo.sh`, `EP5/despliegue/kafka/verificar-kafka.sh` | Cada afirmación del sistema tiene una comprobación automática |
+| Documentación | `CLAUDE.md`, `EP*/`, `ET/` y las specs con sus criterios de aceptación | Metodología Spec-Driven: especificación, criterios y verificación por cada cambio |
 
 ---
 
@@ -163,7 +191,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" -H "Authorization: Bearer abc.def.ghi" ht
 # 3. Token válido -> 200 (el access token se copia de la sesión del navegador; ver punto 6)
 curl.exe -s -o NUL -w "%{http_code}`n" -H "Authorization: Bearer <access_token>" https://<api>.../api/orders
 ```
-Y mostrar en la consola del gateway el authorizer `cognito` (tipo JWT, emisor y audiencia). "El gateway rechaza antes de tocar el backend: sin token y con token manipulado dan 401; con el token que emitió Cognito responde 200." El token expira a los 60 minutos: sácalo justo antes de grabar.
+Y mostrar en la consola del gateway el authorizer `cognito` (tipo JWT, emisor y audiencia). "El gateway rechaza antes de tocar el backend: sin token y con token manipulado dan 401; con el token que emitió Cognito responde 200." El token expira a los 60 minutos: sácalo justo antes de presentar.
 
 **Posibles preguntas.** *¿Cómo valida la firma sin llamar a Cognito?* Con las claves públicas del JWKS, cacheadas. *¿Qué pasa si se altera un claim (por ejemplo, el rol)?* La firma deja de coincidir → 401. *¿Diferencia entre authorizer del gateway y validación del BFF?* El primero corta tráfico inválido en el borde; el segundo agrega validaciones propias (scope, tipo de token) y **autorización por rol**, que el gateway no hace. *¿401 vs 403?* 401 identidad inválida o ausente; 403 identidad válida sin permiso.
 
@@ -468,7 +496,7 @@ Dos detalles técnicos de Kafka en Docker: los brokers anuncian **dos listeners*
 | **Consumer group / lag** | Consumidores que se reparten particiones / eventos pendientes de leer |
 | **Elastic IP / grupo de seguridad** | IP pública fija / firewall con estado de AWS |
 
-# Apéndice 2 — Si algo falla durante la grabación
+# Apéndice 2 — Si algo falla durante la presentación
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|

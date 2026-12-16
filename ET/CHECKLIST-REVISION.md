@@ -1,6 +1,17 @@
 # Lista de cosas a revisar antes y después de la defensa
 
-**Formato de la presentación (según la pauta del EFT): un video individual de 5 a 10 minutos, con orden e hilo conductor y lenguaje técnico.** El detalle de cada indicador, su peso y el guion está en [`GUIA-DEFENSA-TECNICA.md`](GUIA-DEFENSA-TECNICA.md). Antes de grabar: ensayar el recorrido completo una vez, sacar el token justo antes (vence a los 60 min) y no mostrar claves ni el `.pem`.
+**Formato de la presentación (actualizado por el profesor): presencial y grupal.** Cada grupo demuestra la completitud del encargo y explica los elementos de la solución, y se hacen **preguntas aleatorias a cada integrante**: los dos deben dominar todo. El detalle de cada indicador, su peso y cómo repartirse la demostración está en [`GUIA-DEFENSA-TECNICA.md`](GUIA-DEFENSA-TECNICA.md). Confirmar con el profesor la duración.
+
+## 0. Por ir en persona (lo que cambia respecto de grabar en casa)
+
+- [ ] **La red de la sala tiene otra IP pública.** Los grupos de seguridad solo dejan entrar a SSH, Kafbat (`:8090`) y el panel de RabbitMQ (`:15672`) desde `190.5.59.49`. **Ejecutar `.P2desplieguepermitir-mi-ip.ps1`** (detecta la IP de la red donde estás y abre solo esos puertos en los 4 grupos; con `-Quitar <ip>` retira la anterior). Hacerlo **el día anterior desde la red del lugar o desde un celular** para saber si funciona. *Estado del script: el código ya corre y llega hasta la llamada a AWS, pero no se pudo probar contra AWS porque las credenciales del laboratorio habían caducado; probarlo apenas se renueven.*
+- [ ] **La red de la institución puede bloquear puertos salientes** distintos de 80 y 443 (SSH `22`, `8090`, `15672`). Llevar **el celular como punto de acceso (hotspot)** como plan B, y probarlo antes con `Test-NetConnection 3.220.33.167 -Port 8090` y `-Port 22`.
+- [ ] **Encender el laboratorio de AWS Academy al menos 15 minutos antes** (los servicios tardan ~90 s y `rabbit2` puede no unirse) y recordar que **una sesión del laboratorio dura unas pocas horas**: no encenderlo demasiado temprano.
+- [ ] **Llevar:** el notebook cargado y su cargador, `labsuser.pem` (ruta conocida), las cuentas de prueba (`CLAUDE.md`), y tener **iniciada sesión en AWS Academy** en el navegador.
+- [ ] **Pestañas abiertas de antemano** (y ya logueadas, para no escribir claves ante el curso): la aplicación en la URL de la API Gateway, consola de API Gateway, Cognito (Users), EC2, RabbitMQ (Overview y Queues), Kafbat (Dashboard y Topics) y GitHub con los repositorios.
+- [ ] **Dos terminales SSH ya conectadas:** EC2 de microservicios y EC2 de Kafka/RabbitMQ, con `docker compose ps` listo.
+- [ ] **Ensayar una vez completa la demostración** y que **cada integrante responda las "posibles preguntas"** de los bloques que menos domina (guía técnica).
+- [ ] **Plan B si no hay Internet o AWS falla:** capturas o un video corto de respaldo con la demostración completa, grabado de antemano. La evidencia escrita está en `EP5/EVIDENCIA-EP5.md` y `ET/PAUTA-EFT.md`.
 
 Marca cada punto cuando lo hayas comprobado. Está ordenada por prioridad. Lo que ya está verificado figura en [`PAUTA-EFT.md`](PAUTA-EFT.md); acá solo está lo que **falta o puede romperse**.
 
@@ -22,7 +33,7 @@ Datos para tener a mano (los valores completos están en [`../CLAUDE.md`](../CLA
 - [ ] **RabbitMQ: los 2 nodos en el clúster.** Panel → Overview debe mostrar `rabbit@rabbit1` y `rabbit@rabbit2`. Si solo aparece uno (pasó tras reiniciar el laboratorio): en la EC2 de RabbitMQ, `cd ~/cleanfresh-frontend/EP2/despliegue/mq && sudo docker compose restart rabbit2`, esperar ~75 s y revisar que las colas muestren `+1`.
 - [ ] **Los 7 microservicios arriba** (`sudo docker compose ps` en la EC2 de microservicios) y esperar ~90 s: arrancan lento.
 - [ ] **Kafka sano:** Kafbat → Brokers (3) y Consumers (`reportes-kpis` y `auditoria-registro`, lag 0).
-- [ ] **Tu IP pública está permitida** en los grupos de seguridad (SSH, Kafbat `:8090` y panel de RabbitMQ `:15672`). Hoy solo está `190.5.59.49/32`. Si presentas desde otra red, hay que agregar la IP.
+- [ ] **Tu IP pública está permitida** en los grupos de seguridad (SSH, Kafbat `:8090` y panel de RabbitMQ `:15672`). Hoy solo está `190.5.59.49/32`: **si presentas en otra red, ver el punto 0**.
 - [ ] **Credenciales del CLI vigentes** si vas a usar AWS CLI (`aws sts get-caller-identity` responde aunque estén revocadas: prueba con `aws ec2 describe-instances`).
 - [ ] **Stock de prueba suficiente:** cada orden aceptada consume un cupo. Revisar los cupos de "Planchado" en Providencia (Admin → Catálogo) o ejecutar `EP2/despliegue/verificar-stock.sh` (los deja como estaban).
 

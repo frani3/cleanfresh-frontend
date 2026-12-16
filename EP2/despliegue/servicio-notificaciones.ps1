@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Baja y sube el microservicio de notificaciones en la EC2 de microservicios, desde tu PC, para demostrar como RabbitMQ
   conserva los mensajes mientras el servicio esta caido (Spec 038).
