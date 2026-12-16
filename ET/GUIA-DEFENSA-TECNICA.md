@@ -441,7 +441,7 @@ Un mensaje que no coincide con ningún binding se descarta (o se devuelve si se 
 | Tópico | Política | Retención | Contenido |
 |---|---|---|---|
 | `orders.events` | `delete` | 7 días | Eventos de negocio: `OrderCreated`, `OrderAccepted`, `OrderPreparing`, `OrderDispatched`, `OrderDelivered`, `OrderCancelled` |
-| `audit.timeline` | `compact,delete` | 30 días | Quién, qué, cuándo y desde dónde. `compact` conserva el último registro por clave |
+| `audit.timeline` | `delete` | 30 días | Quién, qué, cuándo y desde dónde. No se compacta: las claves son únicas y se conservan todos los registros |
 
 **Qué mostrar y decir.** Kafbat → **Topics**: los dos tópicos (columnas *Partitions* y *Replication Factor* en 3) → abrir `orders.events` → **Overview**: tabla de particiones con líder y réplicas `1, 2, 3` en el ISR. Para cubrir "la creación": mostrar el formulario **Add a topic** (y, si alcanza el tiempo, crear un tópico de prueba `demo.eventos` con 3/3 y borrarlo). "Dos tópicos con 3 particiones y 3 réplicas sobre 3 brokers; `min.insync.replicas=2` con `acks=all`; el key es el número de orden para preservar el orden por pedido."
 

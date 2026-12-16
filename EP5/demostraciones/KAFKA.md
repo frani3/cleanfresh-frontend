@@ -67,9 +67,9 @@ Las **IP públicas** cambian cada vez que se apaga el laboratorio (consola de EC
 | 3 | Kafbat UI → **Brokers** | — | **3 brokers**, uno de ellos controlador |
 | 4 | Kafbat UI → **Topics** | — | `orders.events`, `audit.timeline` y los tres `.DLT`, cada uno con **3 particiones** y **réplicas 3** |
 | 5 | Kafbat UI → `orders.events` → **Settings** | — | `cleanup.policy = delete`, `retention.ms = 604800000` (7 días), `min.insync.replicas = 2` |
-| 6 | Kafbat UI → `audit.timeline` → **Settings** | — | `cleanup.policy = compact,delete`, `retention.ms = 2592000000` (30 días) |
+| 6 | Kafbat UI → `audit.timeline` → **Settings** | — | `cleanup.policy = delete`, `retention.ms = 2592000000` (30 días) |
 
-> **Qué decir:** "El clúster tiene tres brokers coordinados por un Zookeeper de tres nodos. Cada tópico tiene tres particiones y tres réplicas: cada partición está copiada en los tres brokers. Con `min.insync.replicas = 2` y `acks = all`, un evento confirmado ya está en al menos dos brokers, así que se tolera la caída de uno sin perder datos. `orders.events` borra a los 7 días; `audit.timeline` usa `compact,delete`, que conserva el último registro por clave y borra lo viejo a los 30 días."
+> **Qué decir:** "El clúster tiene tres brokers coordinados por un Zookeeper de tres nodos. Cada tópico tiene tres particiones y tres réplicas: cada partición está copiada en los tres brokers. Con `min.insync.replicas = 2` y `acks = all`, un evento confirmado ya está en al menos dos brokers, así que se tolera la caída de uno sin perder datos. `orders.events` borra a los 7 días; `audit.timeline` también usa `delete`, pero a 30 días: no se compacta porque la auditoría debe conservar todos los registros."
 
 ## 3. Demo 2 — Un pedido genera eventos en dos tópicos
 

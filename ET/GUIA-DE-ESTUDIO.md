@@ -197,7 +197,7 @@ Kafka **conserva** los eventos (7 días en `orders.events`) y permite que varios
 | **Réplica / ISR** | Copias de cada partición en otros brokers / las que están sincronizadas | 3 réplicas; `min.insync.replicas=2` |
 | **`acks=all`** | El productor espera confirmación de todas las réplicas sincronizadas | Con `min.insync.replicas=2` un evento confirmado está en al menos 2 brokers |
 | **Retención** | Cuánto tiempo se conserva un registro | 7 días / 30 días |
-| **Cleanup policy** | `delete` borra lo viejo; `compact` conserva el último registro por clave | `orders.events`: `delete`; `audit.timeline`: `compact,delete` |
+| **Cleanup policy** | `delete` borra lo viejo; `compact` conserva el último registro por clave | ambos usan `delete` (`compact` no se usa: las claves de `audit.timeline` son únicas) |
 | **Rebalanceo** | Reasignar particiones entre los miembros de un grupo cuando alguien entra o sale | Estrategia cooperativa (`CooperativeStickyAssignor`) |
 | **Commit manual** | El offset solo avanza después de guardar el evento | |
 | **DLT** | Tópico de mensajes fallidos (*Dead Letter Topic*) | Uno por consumidor |
@@ -254,7 +254,7 @@ offsets. Los tópicos base están protegidos (borrarlos exige `force=true`). Sol
 - *¿Qué pasa si `reportes` se cae un rato?* Su lag crece; los eventos siguen en el log. Cuando vuelve, retoma desde su último offset confirmado, sin reenviar nada.
 - *¿Y si un mensaje viene roto?* Va a su DLT con el motivo; el consumo continúa.
 - *¿Qué significa `min.insync.replicas=2` con `acks=all`?* Que una escritura solo se confirma si está en al menos 2 brokers. Con 2 brokers caídos se dejan de aceptar escrituras antes que arriesgar perder datos.
-- *¿Para qué sirve `compact` en `audit.timeline`?* Conserva el último registro por clave; luego se borra lo viejo a los 30 días (`compact,delete`).
+- *¿Por qué `audit.timeline` no usa `compact`?* Porque cada clave incluye un `eventId` único (nunca se repite, no habría nada que compactar) y una auditoría debe conservar todos los registros; solo se borra lo viejo a los 30 días (`delete`).
 - *¿Qué hace el commit manual?* El offset solo avanza después de guardar el evento; si el servicio cae antes, el evento se vuelve a leer (de ahí la idempotencia).
 - *¿Qué ocurre si Kafka está caído cuando se crea una orden?* La orden se guarda y responde bien; el evento se registra como fallido en el log. Es una limitación conocida (ver la sección 6).
 

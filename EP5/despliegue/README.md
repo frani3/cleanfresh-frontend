@@ -36,7 +36,7 @@ Dentro de la red de Docker (`cleanfresh-kafka-net`, la comparten los dos compose
 | Tópico | Particiones × réplicas | Política | Retención |
 |---|---|---|---|
 | `orders.events` | 3 × 3 | `delete` | 7 días |
-| `audit.timeline` | 3 × 3 | `compact,delete` | 30 días |
+| `audit.timeline` | 3 × 3 | `delete` | 30 días |
 | `orders.events.reportes.DLT`, `orders.events.auditoria.DLT`, `audit.timeline.auditoria.DLT` | 3 × 3 | `delete` | 14 días |
 
 Todos con `min.insync.replicas=2`: con `acks=all`, se tolera la caída de un broker sin perder escrituras. Los tópicos no se crean solos al

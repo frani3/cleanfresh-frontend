@@ -392,7 +392,7 @@ el BFF (`/api/mq/**`, rol Admin). Archivos y scripts de verificación en `EP2/de
 
 RabbitMQ sigue siendo para **comandos**; **Kafka es para eventos**: hechos que ya ocurrieron y que varios servicios leen a su ritmo. Clúster de **Zookeeper ×3 y 3
 brokers** (`EP5/despliegue/kafka/`, con `kafka-init` que crea los tópicos) y **Kafbat UI** en su propio compose (`EP5/despliegue/kafka-ui/`). Tópicos (3 particiones y 3 réplicas,
-`min.insync.replicas=2`): `orders.events` (`delete`, 7 días; clave = número de orden), `audit.timeline` (`compact,delete`, 30 días) y un DLT por consumidor
+`min.insync.replicas=2`): `orders.events` (`delete`, 7 días; clave = número de orden), `audit.timeline` (`delete`, 30 días) y un DLT por consumidor
 (`orders.events.reportes.DLT`, `orders.events.auditoria.DLT`, `audit.timeline.auditoria.DLT`, 14 días).
 
 - **`orders` produce** (`KAFKA_ENABLED=true`; apagado por defecto): un evento de negocio por cada creación o cambio de estado en `orders.events` (`OrderCreated`, `OrderAccepted`,

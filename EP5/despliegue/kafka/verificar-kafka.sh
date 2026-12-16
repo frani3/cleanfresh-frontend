@@ -50,7 +50,7 @@ comprobar() { # topico politica retencion_ms
   else fallo "$1: particiones=$p réplicas=$r (se esperaba 3/3, $2, $3 ms)"; fi
 }
 comprobar orders.events delete 604800000
-comprobar audit.timeline "compact,delete" 2592000000
+comprobar audit.timeline delete 2592000000
 for t in orders.events.reportes.DLT orders.events.auditoria.DLT audit.timeline.auditoria.DLT; do comprobar $t delete 1209600000; done
 
 echo "4) Réplicas sincronizadas"

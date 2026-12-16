@@ -22,7 +22,7 @@ RabbitMQ **no cambia** (colas, exchanges, políticas, DLQ y demos siguen igual).
 | Qué pasa después de leerlo | Desaparece de la cola | Se conserva (retención): se puede **releer** para reconstruir reportes o auditorías |
 | Orden | Por cola | Por partición (todos los eventos de una orden van a la misma partición por su clave) |
 
-`reportes` y `auditoria` necesitan justamente eso: leer la historia completa de las órdenes sin molestar a `orders` ni a `notificaciones`, y poder
+`reportes` y `auditoria` necesitan justamente eso: leer los eventos de las órdenes de los últimos 7 días sin molestar a `orders` ni a `notificaciones`, y poder
 recalcular si cambia la lógica. Si Kafka cae, **el flujo del negocio sigue** (publicar un evento nunca hace fallar un pedido) y los eventos
 pendientes no bloquean a RabbitMQ.
 
@@ -41,7 +41,7 @@ orders ──► orders.events ──┬──► reportes   (grupo reportes-kpi
 | Tópico | Política | Retención | Clave | Contenido |
 |---|---|---|---|---|
 | `orders.events` | `delete` | 7 días | número de orden | Eventos de negocio: `OrderCreated`, `OrderAccepted`, `OrderPreparing`, `OrderDispatched`, `OrderDelivered`, `OrderCancelled` |
-| `audit.timeline` | `compact,delete` | 30 días | `<entidad>:<id>:<eventId>` | Registro de auditoría: quién, qué, cuándo, desde dónde |
+| `audit.timeline` | `delete` | 30 días | `<entidad>:<id>:<eventId>` | Registro de auditoría: quién, qué, cuándo, desde dónde |
 | `orders.events.reportes.DLT` | `delete` | 14 días | (la original) | Mensaje original y datos del error (reportes) |
 | `orders.events.auditoria.DLT` | `delete` | 14 días | (la original) | Ídem (auditoría) |
 | `audit.timeline.auditoria.DLT` | `delete` | 14 días | (la original) | Ídem |

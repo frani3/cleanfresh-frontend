@@ -68,7 +68,7 @@ trabajo no. Y como `orders` publica los eventos de forma asíncrona, **si Kafka 
 | Tópico | Política y retención | Clave | Contenido | Quién lo lee |
 |---|---|---|---|---|
 | `orders.events` | `delete`, 7 días | Número de orden | Eventos de negocio: `OrderCreated`, `OrderAccepted`, `OrderPreparing`, `OrderDispatched`, `OrderDelivered`, `OrderCancelled` | `reportes` (grupo `reportes-kpis`) y `auditoria` (grupo `auditoria-registro`) |
-| `audit.timeline` | `compact,delete`, 30 días | `orden:<número>:<eventId>` | Quién, qué, cuándo y desde dónde | `auditoria` (grupo `auditoria-registro`) |
+| `audit.timeline` | `delete`, 30 días | `orden:<número>:<eventId>` | Quién, qué, cuándo y desde dónde | `auditoria` (grupo `auditoria-registro`) |
 | `orders.events.reportes.DLT` | `delete`, 14 días | la original | Mensaje original y error (lo que `reportes` no pudo procesar) | — (se revisa con el administrador) |
 | `orders.events.auditoria.DLT` | `delete`, 14 días | la original | Ídem para `auditoria` | — |
 | `audit.timeline.auditoria.DLT` | `delete`, 14 días | la original | Ídem para `auditoria` | — |

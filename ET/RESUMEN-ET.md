@@ -60,7 +60,7 @@ Cuatro máquinas EC2 (BFF, microservicios, RabbitMQ y Kafka), cada una con su `d
 ## EP5 — Kafka
 
 - **Clúster de Zookeeper ×3 y 3 brokers**, con Kafbat UI para administrarlo. Cada tópico con 3 particiones, 3 réplicas y `min.insync.replicas = 2`.
-- **Dos tópicos de negocio:** `orders.events` (cada cambio de una orden; clave = número de orden; retención de 7 días) y `audit.timeline` (quién hizo qué, cuándo y desde dónde; política `compact,delete`, 30 días), más un tópico de mensajes fallidos (DLT) por consumidor.
+- **Dos tópicos de negocio:** `orders.events` (cada cambio de una orden; clave = número de orden; retención de 7 días) y `audit.timeline` (quién hizo qué, cuándo y desde dónde; política `delete`, 30 días), más un tópico de mensajes fallidos (DLT) por consumidor.
 - **`orders` produce** con DTO tipados, `acks = all` e idempotencia, de forma asíncrona (si Kafka cae, la orden igual se guarda).
 - **`reportes` y `auditoria` consumen** con `@KafkaListener`, cada uno en su **consumer group** (`reportes-kpis` y `auditoria-registro`), con confirmación manual, idempotencia, validación, reintentos con espera creciente y DLT.
 - **Panel Admin** con pestañas **Analítica** (KPIs, ventas por hora, lead time, servicios más pedidos) y **Auditoría** (línea de tiempo e historia de una orden), con datos reales.

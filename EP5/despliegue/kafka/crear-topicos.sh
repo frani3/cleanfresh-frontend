@@ -14,7 +14,7 @@ topico() {
   local cfg="cleanup.policy=${politica},retention.ms=${retencion},min.insync.replicas=2"
   [ -n "$extra" ] && cfg="${cfg},${extra}"
 
-  # Las comas dentro de un valor (compact,delete) se escapan con la sintaxis [a,b] de kafka-topics.
+  # Una política con coma (p. ej. compact,delete) se escaparía con la sintaxis [a,b] de kafka-topics.
   local cfg_cli="${cfg/cleanup.policy=${politica}/cleanup.policy=[${politica}]}"
 
   if kafka-topics --bootstrap-server "$BOOTSTRAP" --describe --topic "$nombre" > /dev/null 2>&1; then
@@ -28,11 +28,11 @@ topico() {
     --add-config "$cfg_cli" > /dev/null
 }
 
-# Eventos de negocio: fuente de verdad para reportes y auditoría. Se borran a los 7 días.
+# Eventos de negocio: de aquí leen reportes y auditoría. Solo se conservan los últimos 7 días (no es una historia completa).
 topico orders.events delete 7
 
-# Línea de tiempo de auditoría: conserva el último registro por clave y borra lo viejo a los 30 días.
-topico audit.timeline "compact,delete" 30 "segment.ms=3600000,min.cleanable.dirty.ratio=0.1,delete.retention.ms=86400000"
+# Línea de tiempo de auditoría: solo `delete` (no se compacta: cada clave lleva un eventId único y la auditoría debe conservar todos los registros). 30 días.
+topico audit.timeline delete 30 "segment.ms=3600000"
 
 # Dead Letter Topics, uno por consumidor: lo que no se pudo procesar tras los reintentos. 14 días.
 topico orders.events.reportes.DLT delete 14

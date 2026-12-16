@@ -300,7 +300,7 @@ Cada mensaje trae además cabeceras `destinatario` (`SUCURSAL`, `CLIENTE` o `TAL
 | Tópico | Política | Retención | Contenido |
 |---|---|---|---|
 | `orders.events` | `delete` | 7 días | `OrderCreated`, `OrderAccepted`, `OrderPreparing`, `OrderDispatched`, `OrderDelivered`, `OrderCancelled` |
-| `audit.timeline` | `compact,delete` | 30 días | Quién, qué, cuándo y desde dónde (`compact` conserva el último registro por clave) |
+| `audit.timeline` | `delete` | 30 días | Quién, qué, cuándo y desde dónde (no se compacta: cada clave lleva un `eventId` único y la auditoría conserva todos los registros) |
 | `orders.events.reportes.DLT`, `orders.events.auditoria.DLT`, `audit.timeline.auditoria.DLT` | `delete` | 14 días | Mensajes fallidos (ver 6.6) |
 
 ### 6.4 Réplicas
