@@ -1,5 +1,7 @@
 # Lista de cosas a revisar antes y después de la defensa
 
+**Formato de la presentación (según la pauta del EFT): un video individual de 5 a 10 minutos, con orden e hilo conductor y lenguaje técnico.** El detalle de cada indicador, su peso y el guion está en [`GUIA-DEFENSA-TECNICA.md`](GUIA-DEFENSA-TECNICA.md). Antes de grabar: ensayar el recorrido completo una vez, sacar el token justo antes (vence a los 60 min) y no mostrar claves ni el `.pem`.
+
 Marca cada punto cuando lo hayas comprobado. Está ordenada por prioridad. Lo que ya está verificado figura en [`PAUTA-EFT.md`](PAUTA-EFT.md); acá solo está lo que **falta o puede romperse**.
 
 Datos para tener a mano (los valores completos están en [`../CLAUDE.md`](../CLAUDE.md)):
